@@ -10,183 +10,170 @@ import SwiftUI
 
 struct ExportView: View {
 
-    @State var shared: ExportController = ExportController()
-    @State private var showShareSheet = false
+    @State private var exporter = ExportController()
+    @State private var shareItem: ShareItem?
 
-    @Environment(\.dismiss) var dismiss
+    private struct ShareItem: Identifiable {
+        let url: URL
+        var id: URL { url }
+    }
 
     private var showAlert: Binding<Bool> {
         Binding(
-            get: { shared.exportState == .success || isErrorState },
-            set: { if !$0 { shared.exportState = .idle } }
+            get: { exporter.exportState == .success || errorMessage != nil },
+            set: { if !$0 { exporter.exportState = .idle } }
         )
     }
 
-    private var isErrorState: Bool {
-        if case .error = shared.exportState { return true }
-        return false
-    }
-
-    private var errorMessage: String {
-        if case .error(let msg) = shared.exportState { return msg }
-        return ""
+    private var errorMessage: String? {
+        if case .error(let message) = exporter.exportState { return message }
+        return nil
     }
 
     var body: some View {
-        ZStack {
-            Color(uiColor: .systemBackground)
-                .ignoresSafeArea(.all)
-            GeometryReader { geometry in
-                // Wide windows (e.g. iPhone Duo unfolded in landscape) put the preview beside the controls.
-                if geometry.size.width > geometry.size.height {
-                    HStack(spacing: 0) {
-                        preview
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .padding(16)
-                        VStack(spacing: 0) {
-                            header
-                            Spacer()
-                            actionButtons
-                            Spacer().frame(height: 16)
-                        }
-                        .frame(width: DesignTokens.editSidePanelWidth)
+        GeometryReader { geometry in
+            // Wide windows (e.g. iPhone Duo unfolded in landscape) put the preview beside the controls.
+            if geometry.size.width > geometry.size.height {
+                HStack(spacing: 0) {
+                    preview
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .padding(16)
+                    ScrollView {
+                        controls.padding(.vertical, 16)
                     }
-                } else {
-                    VStack(spacing: 0) {
-                        header
-
-                        Spacer()
-
-                        preview
-                            .frame(maxWidth: .infinity)
-                            .frame(maxHeight: DesignTokens.exportPreviewHeight)
-                            .padding(.horizontal, 16)
-
-                        Spacer()
-
-                        actionButtons
-
-                        Spacer().frame(height: 16)
-                    }
+                    .frame(width: DesignTokens.editSidePanelWidth)
                 }
-            }
-        }
-        .toolbar(.hidden, for: .navigationBar)
-        .alert(isPresented: showAlert) {
-            if shared.exportState == .success {
-                Alert(
-                    title: Text("Success"),
-                    message: Text("Photo saved successfully."),
-                    dismissButton: .default(Text("Close"))
-                )
             } else {
-                Alert(
-                    title: Text("Export Failed"),
-                    message: Text(errorMessage),
-                    dismissButton: .default(Text("OK"))
-                )
-            }
-        }
-        .sheet(isPresented: $showShareSheet) {
-            if let image = shared.originExport {
-                ActivityViewController(activityItems: [image])
-            }
-        }
-        .onAppear {
-            shared.prepareExport()
-        }
-    }
-
-    // MARK: - Title & Close
-
-    private var header: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Spacer().frame(width: 24)
-                Spacer()
-                Text("Export your photo")
-                    .font(.title2)
-                    .fontWeight(.semibold)
-                Spacer()
-                Button(action: {
-                    self.shared.resetExport()
-                    self.dismiss()
-                }) {
-                    Image(systemName: "xmark")
+                VStack(spacing: 0) {
+                    preview
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .padding(16)
+                    controls
+                        .padding(.bottom, 16)
                 }
-                .buttonStyle(.glass)
-                .accessibilityLabel("Close")
-                .accessibilityHint("Closes the export screen")
             }
-            .padding()
-            .padding(.horizontal)
-            Text("Download or share your edited photo.\nAlways for FREE")
-                .font(.subheadline)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-                .padding(.top, 4)
+        }
+        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+        .navigationTitle("Export")
+        .navigationBarTitleDisplayMode(.inline)
+        .alert(
+            exporter.exportState == .success
+                ? LocalizedStringKey("Saved to Photos")
+                : LocalizedStringKey("Export Failed"),
+            isPresented: showAlert
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(errorMessage ?? String(localized: "Your edited photo was saved to your photo library."))
+        }
+        .sheet(item: $shareItem) { item in
+            ActivityViewController(activityItems: [item.url])
+                .presentationDetents([.medium, .large])
+        }
+        .task {
+            await exporter.prepareExport()
+        }
+        .onDisappear {
+            exporter.resetExport()
         }
     }
+
+    // MARK: - Preview
 
     private var preview: some View {
-        ZStack {
-            if let origin = self.shared.originExport {
-                Image(uiImage: origin)
+        Group {
+            if let image = exporter.previewImage {
+                Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
                     .modifier(ImageBorder())
                     .accessibilityLabel("Edited photo preview")
             } else {
                 ZStack {
-                    Rectangle()
-                        .fill(Color(uiColor: .tertiarySystemFill))
+                    Rectangle().fill(Color(uiColor: .tertiarySystemFill))
                     ProgressView()
-                        .controlSize(.regular)
                 }
-                .aspectRatio(self.shared.originRatio > 0 ? self.shared.originRatio : 1, contentMode: .fit)
+                .aspectRatio(exporter.previewAspectRatio, contentMode: .fit)
                 .accessibilityLabel("Loading photo preview")
             }
         }
     }
 
-    // MARK: - Action Buttons
+    // MARK: - Controls
 
-    private var actionButtons: some View {
-        HStack(spacing: 16) {
-            // Share button
-            Button {
-                showShareSheet = true
-                HapticManager.impact(.medium)
-            } label: {
-                Label("Share", systemImage: "square.and.arrow.up")
-                    .font(.subheadline)
-            }
-            .frame(minWidth: 120, minHeight: 48)
-            .buttonStyle(.glass)
-            .disabled(shared.originExport == nil)
-            .accessibilityLabel("Share photo")
-            .accessibilityHint("Opens the share sheet to share the edited photo")
+    private var controls: some View {
+        VStack(spacing: 16) {
+            VStack(spacing: 12) {
+                Picker("Format", selection: $exporter.format) {
+                    ForEach(ExportFormat.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
 
-            // Save button
-            Button {
-                self.shared.exportOrigin()
-                HapticManager.impact(.medium)
-            } label: {
-                if shared.exportState == .exporting {
-                    ProgressView()
-                        .frame(minWidth: 120, minHeight: 48)
-                } else {
-                    Label("Save", systemImage: "arrow.down.to.line")
-                        .font(.subheadline)
+                HStack {
+                    Text("Size")
+                    Spacer()
+                    Picker("Size", selection: $exporter.size) {
+                        ForEach(ExportSize.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
+                    }
+                    .pickerStyle(.menu)
+                }
+
+                if exporter.format.isLossy {
+                    HStack {
+                        Text("Quality")
+                        Spacer()
+                        Picker("Quality", selection: $exporter.quality) {
+                            ForEach(ExportQuality.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
+                        }
+                        .pickerStyle(.menu)
+                    }
+                }
+
+                if exporter.hasLocation {
+                    Toggle("Include location", isOn: $exporter.includeLocation)
                 }
             }
-            .frame(minWidth: 120, minHeight: 48)
-            .buttonStyle(.glassProminent)
-            .disabled(shared.exportState == .exporting || shared.originExport == nil)
-            .accessibilityLabel("Save picture")
-            .accessibilityHint("Saves the edited photo to your photo library")
+            .font(.subheadline)
+            .padding()
+            .glassCard(cornerRadius: DesignTokens.cornerRadiusLarge)
+            .padding(.horizontal)
+
+            HStack(spacing: 16) {
+                Button {
+                    HapticManager.impact(.medium)
+                    Task {
+                        if let url = await exporter.makeShareFile() {
+                            shareItem = ShareItem(url: url)
+                        }
+                    }
+                } label: {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                        .frame(minWidth: 100, minHeight: 32)
+                }
+                .buttonStyle(.glass)
+                .disabled(!exporter.isReady || exporter.exportState == .exporting)
+                .accessibilityHint("Opens the share sheet to share the edited photo")
+
+                Button {
+                    HapticManager.impact(.medium)
+                    Task { await exporter.save() }
+                } label: {
+                    Group {
+                        if exporter.exportState == .exporting {
+                            ProgressView()
+                        } else {
+                            Label("Save", systemImage: "arrow.down.to.line")
+                        }
+                    }
+                    .frame(minWidth: 100, minHeight: 32)
+                }
+                .buttonStyle(.glassProminent)
+                .disabled(!exporter.isReady || exporter.exportState == .exporting)
+                .accessibilityLabel("Save picture")
+                .accessibilityHint("Saves the edited photo to your photo library")
+            }
+            .font(.headline)
         }
-        .padding(.top, 16)
     }
 }
 
@@ -197,22 +184,15 @@ struct ActivityViewController: UIViewControllerRepresentable {
     var applicationActivities: [UIActivity]? = nil
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(
-            activityItems: activityItems,
-            applicationActivities: applicationActivities
-        )
+        UIActivityViewController(activityItems: activityItems, applicationActivities: applicationActivities)
     }
 
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
-struct ExportView_Previews: PreviewProvider {
-    static var previews: some View {
-        let shared = PECtl.shared
-        shared.originUI = UIImage(named: "carem")
-        return ExportView()
-            .background(Color(UIColor.systemBackground))
-            .environment(\.colorScheme, .dark)
-            .environment(shared)
+#Preview {
+    NavigationStack {
+        ExportView()
+            .environment(PECtl.shared)
     }
 }

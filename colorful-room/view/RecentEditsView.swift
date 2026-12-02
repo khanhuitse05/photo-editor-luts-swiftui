@@ -157,7 +157,7 @@ struct RecentEditItemView: View {
             Text("This edit session will be permanently deleted.")
         }
         .task {
-            thumbnail = recentManager.loadThumbnail(for: entry)
+            thumbnail = await recentManager.loadThumbnail(for: entry)
         }
         .accessibilityLabel("Edit from \(relativeTimestamp(for: entry.date))")
         .accessibilityHint("Tap to continue editing this photo")

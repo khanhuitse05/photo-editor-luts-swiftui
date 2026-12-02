@@ -1,52 +1,59 @@
-# Photo editor with SwiftUI and muukii/Pixel
+# SnapTune — Photo Editor & LUT
+
+A SwiftUI photo editor for iOS with one-tap LUT looks, pro adjustments, recipes and batch editing.
 
 <img src=Resources/preview.png width=960/>
 
-<img src=Resources/adjust.png width=240/>
-
 [<img src=Resources/app-stoer-black.png width=150/>](https://apps.apple.com/us/app/id1525852224/)
-
-- CoreImage
-- CoreGraphics
-- [Pixel Engine](https://github.com/muukii/Pixel)
-  - as Muukii's repository. He use the old user interface - Storyboard. So I cloned his "Pixel Engine" and upgrade UI to swiftUI
-- User interface: SwiftUI
-- [Tutorial HackingWithSwift](https://www.hackingwithswift.com/books/ios-swiftui/integrating-core-image-with-swiftui)
 
 ## Features
 
-### 🍌 Adjustment
+- **LUT looks** — Basic, Cinematic, Film and Selfie collections; tap again to adjust intensity; favorites.
+- **Adjustments** — Brightness, Contrast, Saturation, White Balance, Tone, HSL, Fade, Highlights, Shadows,
+  Sharpen, Vignette, Blur, Clarity.
+- **Crop & straighten** — via the vendored [QCropper](Packages/QCropper).
+- **Recipes** — save, rename, duplicate and re-apply a look.
+- **Batch edit** — apply the current look to many photos at once.
+- **Recent edits** — continue where you left off (adjustments and crop are restored).
+- **Export** — JPEG / HEIC / PNG, size presets, keeps the original photo's metadata and Display P3 color.
 
-- [x] Crop
-- [x] Straighten
-- [x] Perspective
+See [CHANGELOG](CHANGELOG) for release notes.
 
-### 🍌 Filter
+## Requirements
 
-- [x] ColorCube
-  - [x] Intensity
-  - [x] Click again on lut to edit Intensity
+- Xcode 26 or later (the app targets iOS 26 and uses Liquid Glass APIs).
+- No CocoaPods: dependencies are Swift packages
+  ([PixelEnginePackage](https://github.com/j1mmyto9/PixelEnginePackage) and the local `Packages/QCropper`).
 
-#### 🍌 Edits
+## Getting started
 
-- [x] Brightness
-- [x] Contrast
-- [x] Saturation
-- [x] Highlights
-- [x] Shadows
-- [x] Temperature
-- [x] GaussianBlur
-- [x] Vignette
-- [x] Fade
-- [x] Sharpen
-- [x] Clarity
-- [x] HLS
-  - [About HLS](https://dzone.com/articles/creating-a-selective-hsl-adjustment-filter-in-core)
+```bash
+open colorful-room.xcodeproj
+```
 
-### 🍌 Recipe
+Run the `colorful-room` scheme. Unit tests:
 
-- [x] Save Recipe
--## 🚀 Road map
+```bash
+xcodebuild test -project colorful-room.xcodeproj -scheme colorful-room \
+  -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:colorful-roomTests
+```
 
-- Add Effect tool
-- Export Spark AR filter
+## Architecture
+
+| Area | Where |
+| --- | --- |
+| Editor state, undo/redo, background preview rendering | `colorful-room/photoEditor/Controller/PhotoEditorController.swift` (`PECtl`) |
+| Codable edit model shared by recipes, recent edits and batch | `colorful-room/Utility/EditSnapshot.swift` |
+| LUT catalog, cube cache, thumbnail rendering | `colorful-room/Utility/LUTCache.swift` |
+| Off-main-thread decode / crop / render / encode (with metadata) | `colorful-room/Utility/ImagePipeline.swift` |
+| Export options and saving | `colorful-room/photoEditor/Controller/ExportController.swift` |
+
+Image processing is built on Core Image through [PixelEngine](https://github.com/muukii/Pixel)
+(forked as PixelEnginePackage). HSL technique:
+[selective HSL adjustment in Core Image](https://dzone.com/articles/creating-a-selective-hsl-adjustment-filter-in-core).
+
+## Releasing
+
+Fastlane lanes live in `fastlane/`. Copy `fastlane/.env.sample` to `fastlane/.env`, set your App Store Connect
+API issuer ID, and keep the `.p8` key outside the repository (default path:
+`~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8`).

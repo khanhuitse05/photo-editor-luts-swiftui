@@ -2,91 +2,89 @@
 //  BatchEditView.swift
 //  colorful-room
 //
-//  Allows users to apply the current edit settings (or clipboard) to
-//  multiple photos at once. Uses PhotosPicker for multi-selection.
+//  Applies the current edit settings to multiple photos at once.
+//  Photos are streamed one at a time (load → render → encode → save → release) so memory stays
+//  flat no matter how many large photos are selected, and the UI thread is never blocked.
 //
 
 import SwiftUI
 import PhotosUI
-import PixelEnginePackage
 import os
 
 private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "colorful-room", category: "BatchEdit")
 
 @MainActor
 @Observable
-class BatchEditController {
+final class BatchEditController {
 
     enum State: Equatable {
         case idle
         case processing(current: Int, total: Int)
         case complete(succeeded: Int, failed: Int)
-        case error(String)
     }
 
     var state: State = .idle
-    var processedImages: [UIImage] = []
+    @ObservationIgnored private var task: Task<Void, Never>?
 
-    /// Applies the given filters to all provided images.
-    func processImages(_ images: [UIImage], filters: EditingStack.Edit.Filters) {
-        let total = images.count
+    /// Renders and saves every item with `snapshot`, one at a time.
+    func process(_ items: [PhotosPickerItem], snapshot: EditSnapshot, format: ExportFormat) {
+        task?.cancel()
+        let total = items.count
         state = .processing(current: 0, total: total)
-        processedImages = []
 
-        Task { @MainActor [weak self] in
-            guard let self = self else { return }
+        task = Task { [weak self] in
             var succeeded = 0
-            let failed = 0
-
-            for (index, uiImage) in images.enumerated() {
-                autoreleasepool {
-                    let ciImage = convertUItoCI(from: uiImage)
-                    let stack = EditingStack(source: StaticImageSource(source: ciImage))
-                    stack.set(filters: { $0 = filters })
-                    stack.commit()
-
-                    let rendered = stack.makeRenderer().render(resolution: .full)
-                    self.processedImages.append(rendered)
+            var failed = 0
+            for (index, item) in items.enumerated() {
+                if Task.isCancelled { return }
+                if await Self.processOne(item, snapshot: snapshot, format: format) {
                     succeeded += 1
+                } else {
+                    failed += 1
                 }
-
-                self.state = .processing(current: index + 1, total: total)
-                await Task.yield()
+                self?.state = .processing(current: index + 1, total: total)
             }
-
-            self.state = .complete(succeeded: succeeded, failed: failed)
+            self?.state = .complete(succeeded: succeeded, failed: failed)
         }
     }
 
-    /// Saves all processed images to the photo library.
-    func saveAll(completion: @escaping (Int, Int) -> Void) {
-        let images = processedImages
-        var saved = 0
-        var errors = 0
-        let group = DispatchGroup()
-
-        for image in images {
-            group.enter()
-            let saver = ImageSaver()
-            saver.successHandler = {
-                saved += 1
-                group.leave()
-            }
-            saver.errorHandler = { _ in
-                errors += 1
-                group.leave()
-            }
-            saver.writeToPhotoAlbum(image: image)
-        }
-
-        group.notify(queue: .main) {
-            completion(saved, errors)
-        }
-    }
-
-    func reset() {
+    func cancel() {
+        task?.cancel()
+        task = nil
         state = .idle
-        processedImages = []
+    }
+
+    private static func processOne(_ item: PhotosPickerItem, snapshot: EditSnapshot, format: ExportFormat) async -> Bool {
+        guard let data = try? await item.loadTransferable(type: Foundation.Data.self) else {
+            logger.error("Could not load a selected photo.")
+            return false
+        }
+        let encoded = await Task.detached(priority: .userInitiated) { () -> Foundation.Data? in
+            autoreleasepool {
+                guard let photo = PhotoImporter.decodeSync(data) else { return nil }
+                let source = convertUItoCI(from: photo.image)
+                guard let output = snapshot.apply(to: source),
+                      let cg = sharedContext.createCGImage(
+                        output, from: source.extent, format: .RGBA8,
+                        colorSpace: ImagePipeline.renderColorSpace(for: photo.image)
+                      ) else { return nil }
+                return ImageEncoder.encode(cg, format: format, quality: ExportQuality.high.compressionQuality, metadata: photo.metadata)
+            }
+        }.value
+        guard let encoded else { return false }
+        return await save(encoded)
+    }
+
+    private static func save(_ data: Foundation.Data) async -> Bool {
+        await withCheckedContinuation { continuation in
+            let saver = ImageSaver()
+            saver.successHandler = { continuation.resume(returning: true) }
+            saver.errorHandler = { error in
+                logger.error("Batch save failed: \(error.localizedDescription)")
+                continuation.resume(returning: false)
+            }
+            saver.writeDataToPhotoAlbum(imageData: data)
+        }
     }
 }
 
@@ -99,23 +97,22 @@ struct BatchEditView: View {
 
     @State private var controller = BatchEditController()
     @State private var selectedItems: [PhotosPickerItem] = []
-    @State private var loadedImages: [UIImage] = []
-    @State private var isLoadingPhotos = false
-    @State private var showSaveAlert = false
-    @State private var saveMessage = ""
+    @State private var thumbnails: [UIImage] = []
+    @State private var format: ExportFormat = .jpeg
 
-    /// The filters to apply (from the current editing session or clipboard).
-    private var filtersToApply: EditingStack.Edit.Filters? {
-        shared.editState?.currentEdit.filters
+    private var snapshot: EditSnapshot? {
+        guard let filters = shared.editState?.currentEdit.filters else { return nil }
+        let snapshot = EditSnapshot(filters: filters)
+        return snapshot.isIdentity ? nil : snapshot
     }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 16) {
-                headerSection
-                contentSection
+                header
+                content
                 Spacer()
-                actionSection
+                actions
             }
             .padding()
             .navigationTitle("Batch Edit")
@@ -123,87 +120,53 @@ struct BatchEditView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") {
-                        controller.reset()
+                        controller.cancel()
                         dismiss()
                     }
                 }
             }
-            .alert("Batch Save", isPresented: $showSaveAlert) {
-                Button("OK") {
-                    controller.reset()
-                    dismiss()
-                }
-            } message: {
-                Text(saveMessage)
-            }
         }
-        .onChange(of: selectedItems) { _, newItems in
-            loadSelectedPhotos(from: newItems)
+        .interactiveDismissDisabled(isProcessing)
+        .onChange(of: selectedItems) { _, items in
+            Task { await loadThumbnails(items) }
         }
     }
 
-    // MARK: - Header
-
-    @ViewBuilder
-    private var headerSection: some View {
-        if filtersToApply != nil {
-            VStack(spacing: 8) {
-                Image(systemName: "sparkles.rectangle.stack")
-                    .font(.largeTitle)
-                    .foregroundStyle(Color.accentColor)
-                Text("Apply your current edits to multiple photos at once.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-            .padding(.top, 8)
-        } else {
-            VStack(spacing: 8) {
-                Image(systemName: "exclamationmark.triangle")
-                    .font(.largeTitle)
-                    .foregroundStyle(.orange)
-                Text("No edits to apply. Edit a photo first or copy edits to the clipboard.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-            .padding(.top, 8)
-        }
+    private var isProcessing: Bool {
+        if case .processing = controller.state { return true }
+        return false
     }
 
-    // MARK: - Content
+    // MARK: - Sections
 
     @ViewBuilder
-    private var contentSection: some View {
+    private var header: some View {
+        VStack(spacing: 8) {
+            Image(systemName: snapshot == nil ? "exclamationmark.triangle" : "sparkles.rectangle.stack")
+                .font(.largeTitle)
+                .foregroundStyle(snapshot == nil ? Color.orange : Color.accentColor)
+            Text(snapshot == nil
+                 ? "No edits to apply yet. Adjust this photo first, then come back."
+                 : "Apply your current edits to multiple photos at once. Crops aren't applied.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(.top, 8)
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch controller.state {
         case .idle:
-            if loadedImages.isEmpty {
-                PhotosPicker(
-                    selection: $selectedItems,
-                    maxSelectionCount: 20,
-                    matching: .images
-                ) {
-                    Label("Select Photos", systemImage: "photo.on.rectangle.angled")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(filtersToApply == nil)
-                .accessibilityLabel("Select photos for batch editing")
-
-                if isLoadingPhotos {
-                    ProgressView("Loading photos…")
-                }
-            } else {
+            if !thumbnails.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("\(loadedImages.count) photo(s) selected")
+                    Text("\(thumbnails.count) photo(s) selected")
                         .font(.headline)
-
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            ForEach(Array(loadedImages.enumerated()), id: \.offset) { _, image in
-                                Image(uiImage: image)
+                            ForEach(Array(thumbnails.enumerated()), id: \.offset) { _, thumbnail in
+                                Image(uiImage: thumbnail)
                                     .resizable()
                                     .aspectRatio(contentMode: .fill)
                                     .frame(width: 60, height: 60)
@@ -212,128 +175,88 @@ struct BatchEditView: View {
                         }
                     }
                 }
-
-                PhotosPicker(
-                    selection: $selectedItems,
-                    maxSelectionCount: 20,
-                    matching: .images
-                ) {
-                    Label("Change Selection", systemImage: "arrow.triangle.2.circlepath")
-                        .font(.subheadline)
+                Picker("Format", selection: $format) {
+                    ForEach(ExportFormat.allCases) { Text($0.rawValue).tag($0) }
                 }
-                .buttonStyle(.bordered)
+                .pickerStyle(.segmented)
             }
+            let hasSelection = !thumbnails.isEmpty
+            PhotosPicker(selection: $selectedItems, maxSelectionCount: 50, matching: .images, preferredItemEncoding: .current) {
+                Label(hasSelection ? "Change Selection" : "Select Photos", systemImage: "photo.on.rectangle.angled")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.bordered)
+            .disabled(snapshot == nil)
 
         case .processing(let current, let total):
-            VStack(spacing: 12) {
-                ProgressView(value: Double(current), total: Double(total)) {
-                    Text("Processing \(current) of \(total)…")
-                        .font(.subheadline)
-                }
-                .progressViewStyle(.linear)
-                .padding(.horizontal)
+            ProgressView(value: Double(current), total: Double(total)) {
+                Text("Saving \(current) of \(total)…")
+                    .font(.subheadline)
             }
+            .progressViewStyle(.linear)
+            .padding(.horizontal)
 
         case .complete(let succeeded, let failed):
             VStack(spacing: 8) {
-                Image(systemName: "checkmark.circle.fill")
+                Image(systemName: failed == 0 ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                     .font(.system(size: 40))
-                    .foregroundStyle(.green)
-
-                Text("Processing Complete")
+                    .foregroundStyle(failed == 0 ? .green : .orange)
+                Text(failed == 0
+                     ? "All \(succeeded) photos saved to your library."
+                     : "\(succeeded) saved, \(failed) failed.")
                     .font(.headline)
-
-                if failed > 0 {
-                    Text("\(succeeded) succeeded, \(failed) failed")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text("All \(succeeded) photos processed successfully.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-        case .error(let message):
-            VStack(spacing: 8) {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 40))
-                    .foregroundStyle(.red)
-                Text(message)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
             }
         }
     }
 
-    // MARK: - Actions
-
     @ViewBuilder
-    private var actionSection: some View {
+    private var actions: some View {
         switch controller.state {
         case .idle:
-            if !loadedImages.isEmpty && filtersToApply != nil {
+            if !selectedItems.isEmpty, let snapshot {
                 Button {
                     HapticManager.impact(.medium)
-                    controller.processImages(loadedImages, filters: filtersToApply!)
+                    controller.process(selectedItems, snapshot: snapshot, format: format)
                 } label: {
-                    Label("Apply Edits to All", systemImage: "sparkles")
+                    Label("Apply & Save All", systemImage: "sparkles")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
+                        .padding(.vertical, 8)
                 }
-                .buttonStyle(.borderedProminent)
-                .accessibilityLabel("Apply edits to all selected photos")
+                .buttonStyle(.glassProminent)
             }
-
         case .processing:
-            EmptyView()
-
-        case .complete:
-            Button {
-                HapticManager.impact(.medium)
-                controller.saveAll { saved, errors in
-                    if errors > 0 {
-                        saveMessage = "\(saved) photos saved, \(errors) failed."
-                    } else {
-                        saveMessage = "All \(saved) photos saved to your library."
-                    }
-                    showSaveAlert = true
-                    HapticManager.notification(.success)
-                }
-            } label: {
-                Label("Save All to Library", systemImage: "square.and.arrow.down")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-            }
-            .buttonStyle(.borderedProminent)
-            .accessibilityLabel("Save all processed photos to photo library")
-
-        case .error:
-            Button("Try Again") {
-                controller.reset()
+            Button("Cancel", role: .cancel) {
+                controller.cancel()
             }
             .buttonStyle(.bordered)
+        case .complete:
+            Button {
+                dismiss()
+            } label: {
+                Text("Done")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+            }
+            .buttonStyle(.glassProminent)
         }
     }
 
     // MARK: - Helpers
 
-    private func loadSelectedPhotos(from items: [PhotosPickerItem]) {
-        isLoadingPhotos = true
-        loadedImages = []
-
-        Task {
-            var images: [UIImage] = []
-            for item in items {
-                if let data = try? await item.loadTransferable(type: Foundation.Data.self),
-                   let uiImage = UIImage(data: data) {
-                    images.append(uiImage)
-                }
-            }
-            loadedImages = images
-            isLoadingPhotos = false
+    /// Loads small thumbnails only; full images are decoded one at a time while processing.
+    private func loadThumbnails(_ items: [PhotosPickerItem]) async {
+        var result: [UIImage] = []
+        for item in items {
+            guard let data = try? await item.loadTransferable(type: Foundation.Data.self) else { continue }
+            let thumb = await Task.detached(priority: .utility) {
+                UncheckedSendable(PhotoImporter.thumbnail(from: data, maxPixelSize: 180))
+            }.value.value
+            if let thumb { result.append(thumb) }
         }
+        thumbnails = result
     }
 }

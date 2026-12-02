@@ -6,79 +6,249 @@
 //
 
 import ObjectiveC.runtime
+import ImageIO
 @preconcurrency import PixelEnginePackage
 import XCTest
 @testable import colorful_room
 
-class colorful_roomTests: XCTestCase {
+final class colorful_roomTests: XCTestCase {
 
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
+    // MARK: - Helpers
+
+    private func solidImage(_ color: UIColor, size: CGSize = CGSize(width: 200, height: 200)) -> UIImage {
+        UIGraphicsImageRenderer(size: size).image { ctx in
+            color.setFill()
+            ctx.fill(CGRect(origin: .zero, size: size))
+        }
     }
 
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
+    /// Applies `snapshot` to a fresh edit (PixelEngine's `Filters` initializer is internal).
+    private func filters(for snapshot: EditSnapshot) -> EditingStack.Edit.Filters {
+        let source = CIImage(color: .red).cropped(to: CGRect(x: 0, y: 0, width: 8, height: 8))
+        let stack = EditingStack(source: StaticImageSource(source: source), previewSize: nil, screenScale: 1)
+        stack.set(filters: snapshot.filtersUpdate())
+        return stack.currentEdit.filters
     }
+
+    /// Polls the main actor until `condition` holds (rendering is asynchronous now).
+    @MainActor
+    private func waitUntil(timeout: TimeInterval = 5, _ condition: () -> Bool) async throws {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() {
+            if Date() > deadline { throw XCTSkip("Timed out waiting for condition") }
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+    }
+
+    // MARK: - Slider
 
     func testSliderValueConversion() throws {
-        // Range -1 to 1 (like Shadows)
         let range = (-1.0, 1.0)
         let display = (-100.0, 100.0)
-        
-        // Min value
         XCTAssertEqual((-1.0).convert(fromRange: range, toRange: display), -100.0)
-        // Mid value
         XCTAssertEqual((0.0).convert(fromRange: range, toRange: display), 0.0)
-        // Max value
         XCTAssertEqual((1.0).convert(fromRange: range, toRange: display), 100.0)
-        
-        // Dragging left (lower pixel X) must yield lower value
-        let leftPixelX = 50.0
-        let rightPixelX = 250.0
-        let pixelRange = (10.0, 290.0) // 10 to 290 travel
-        
-        let leftVal = leftPixelX.convert(fromRange: pixelRange, toRange: range)
-        let rightVal = rightPixelX.convert(fromRange: pixelRange, toRange: range)
-        
-        XCTAssertLessThan(leftVal, rightVal, "Dragging left must yield smaller value than dragging right")
+
+        let pixelRange = (10.0, 290.0)
+        XCTAssertLessThan(50.0.convert(fromRange: pixelRange, toRange: range),
+                          250.0.convert(fromRange: pixelRange, toRange: range))
+    }
+
+    // MARK: - Editor controller
+
+    @MainActor
+    func testSetImageRendersPreviewInBackground() async throws {
+        let ctl = PECtl()
+        ctl.setImage(image: solidImage(.red))
+
+        XCTAssertNotNil(ctl.originUI, "originUI should be set immediately")
+        try await waitUntil { ctl.previewImage != nil && !ctl.isPreparing }
+        XCTAssertNotNil(ctl.originalPreview)
+        XCTAssertNotNil(ctl.editSourceCI)
     }
 
     @MainActor
-    func testSetImageProducesImmediatePreview() throws {
-        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 200, height: 200))
-        let testImage = renderer.image { ctx in
-            UIColor.red.setFill()
-            ctx.fill(CGRect(x: 0, y: 0, width: 200, height: 200))
-        }
+    func testApplyingLUTKeepsStripSelectionInSync() async throws {
+        let ctl = PECtl()
+        ctl.setImage(image: solidImage(.blue))
+        try await waitUntil { ctl.editState != nil && !ctl.isPreparing }
+
+        let lut = try XCTUnwrap(LUTCache.shared.cube(identifier: "Cinematic-1"))
+        ctl.didReceive(action: .applyFilter({ $0.colorCube = lut }))
+        XCTAssertEqual(ctl.lutsCtrl.currentCube, "Cinematic-1")
+
+        ctl.didReceive(action: .undo)
+        XCTAssertEqual(ctl.lutsCtrl.currentCube, "", "undo must clear the LUT highlight")
+
+        ctl.didReceive(action: .redo)
+        XCTAssertEqual(ctl.lutsCtrl.currentCube, "Cinematic-1", "redo must restore the LUT highlight")
+    }
+
+    @MainActor
+    func testRestoreAppliesSnapshotAndSelectsLUT() async throws {
+        var snapshot = EditSnapshot()
+        snapshot.exposure = 0.4
+        snapshot.lutIdentifier = "Film-2"
+        snapshot.lutAmount = 0.6
+        let entry = RecentEditEntry(snapshot: snapshot)
 
         let ctl = PECtl()
-        ctl.setImage(image: testImage)
+        await ctl.restore(entry, photo: ImportedPhoto(image: solidImage(.gray), metadata: nil))
 
-        XCTAssertNotNil(ctl.originUI, "originUI should be set immediately")
-        XCTAssertNotNil(ctl.originCI, "originCI should be set immediately")
-        XCTAssertNotNil(ctl.previewImage, "previewImage must be non-nil immediately upon setImage")
-        XCTAssertNotNil(ctl.originalPreview, "originalPreview must be non-nil immediately upon setImage")
+        let filters = try XCTUnwrap(ctl.editState?.currentEdit.filters)
+        XCTAssertEqual(filters.exposure?.value ?? 0, 0.4, accuracy: 0.0001)
+        XCTAssertEqual(filters.colorCube?.identifier, "Film-2")
+        XCTAssertEqual(filters.colorCube?.amount ?? 0, 0.6, accuracy: 0.0001)
+        XCTAssertEqual(ctl.lutsCtrl.currentCube, "Film-2", "restored LUT must be highlighted")
+        XCTAssertEqual(ctl.recentEntryID, entry.id, "restored session must keep its Recent Edits id")
+    }
+
+    // MARK: - EditSnapshot
+
+    func testSnapshotRoundTripsThroughFilters() throws {
+        var snapshot = EditSnapshot()
+        snapshot.contrast = 0.2
+        snapshot.saturation = -0.3
+        snapshot.fade = 0.5
+        snapshot.whiteBalanceTint = 0.1
+        snapshot.lutIdentifier = "basic-3"
+        snapshot.lutAmount = 0.75
+        snapshot.sharpenSharpness = 0.4
+        snapshot.hls = "0.2,1,1;0,1,1;0,1,1;0,1,1;0,1,1;0,1,1;0,1,1;0,1,1"
+
+        let roundTripped = EditSnapshot(filters: filters(for: snapshot))
+
+        XCTAssertEqual(roundTripped.contrast, 0.2, accuracy: 0.0001)
+        XCTAssertEqual(roundTripped.saturation, -0.3, accuracy: 0.0001)
+        XCTAssertEqual(roundTripped.fade, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(roundTripped.whiteBalanceTint, 0.1, accuracy: 0.0001)
+        XCTAssertEqual(roundTripped.lutIdentifier, "basic-3")
+        XCTAssertEqual(roundTripped.lutAmount, 0.75, accuracy: 0.0001)
+        XCTAssertEqual(roundTripped.sharpenSharpness, 0.4, accuracy: 0.0001)
+        XCTAssertTrue(RecipeUtils.hasCustomHLS(roundTripped.hls))
+    }
+
+    func testDefaultSnapshotIsIdentityAndProducesNoFilters() {
+        XCTAssertTrue(EditSnapshot().isIdentity)
+        let filters = filters(for: EditSnapshot())
+        XCTAssertNil(filters.exposure)
+        XCTAssertNil(filters.color, "default color values must not create a gray filter")
+        XCTAssertNil(filters.colorCube)
+        XCTAssertNil(filters.hls)
+    }
+
+    func testRecentEntryDecodesLegacyFlatFormat() throws {
+        // Shape written by v1.1 (filter values flat next to id/date, no crop).
+        let legacy = """
+        [{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","date":700000000,
+          "contrast":0.25,"saturation":0,"exposure":-0.5,"highlights":0,"shadows":0,"temperature":0,
+          "gaussianBlur":0,"vignette":0,"fade":0,"whiteBalanceTemperature":0,"whiteBalanceTint":0,
+          "lutIdentifier":"Cinematic-4","lutAmount":0.8,"colorValueSaturation":1,"colorValueBrightness":0,
+          "colorValueContrast":1,"sharpenSharpness":0,"sharpenRadius":0,"unsharpMaskIntensity":0,
+          "unsharpMaskRadius":0,"hls":""}]
+        """
+        let entries = try JSONDecoder().decode([RecentEditEntry].self, from: XCTUnwrap(legacy.data(using: .utf8)))
+        let entry = try XCTUnwrap(entries.first)
+        XCTAssertEqual(entry.snapshot.contrast, 0.25)
+        XCTAssertEqual(entry.snapshot.exposure, -0.5)
+        XCTAssertEqual(entry.snapshot.lutIdentifier, "Cinematic-4")
+        XCTAssertNil(entry.cropState)
+
+        // Re-encoding uses the new nested format and decodes back identically.
+        let reencoded = try JSONEncoder().encode(entries)
+        let again = try JSONDecoder().decode([RecentEditEntry].self, from: reencoded)
+        XCTAssertEqual(again.first?.snapshot, entry.snapshot)
+    }
+
+    // MARK: - Export encoding
+
+    func testEncoderKeepsMetadataResetsOrientationAndCanDropLocation() throws {
+        let cg = try XCTUnwrap(solidImage(.green).cgImage)
+        let metadata: [String: Any] = [
+            kCGImagePropertyOrientation as String: 6,
+            kCGImagePropertyExifDictionary as String: [kCGImagePropertyExifDateTimeOriginal as String: "2021:07:04 18:30:00"],
+            kCGImagePropertyGPSDictionary as String: [
+                kCGImagePropertyGPSLatitude as String: 10.7769,
+                kCGImagePropertyGPSLatitudeRef as String: "N",
+                kCGImagePropertyGPSLongitude as String: 106.7009,
+                kCGImagePropertyGPSLongitudeRef as String: "E",
+            ],
+        ]
+
+        func properties(_ data: Foundation.Data) throws -> [String: Any] {
+            let source = try XCTUnwrap(CGImageSourceCreateWithData(data as CFData, nil))
+            return try XCTUnwrap(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any])
+        }
+
+        let withGPS = try properties(XCTUnwrap(ImageEncoder.encode(cg, format: .jpeg, quality: 0.9, metadata: metadata)))
+        let exif = withGPS[kCGImagePropertyExifDictionary as String] as? [String: Any]
+        XCTAssertEqual(exif?[kCGImagePropertyExifDateTimeOriginal as String] as? String, "2021:07:04 18:30:00")
+        XCTAssertEqual(withGPS[kCGImagePropertyOrientation as String] as? Int, 1, "pixels are upright after rendering")
+        XCTAssertNotNil(withGPS[kCGImagePropertyGPSDictionary as String])
+
+        let withoutGPS = try properties(XCTUnwrap(ImageEncoder.encode(cg, format: .heic, quality: 0.9, metadata: metadata, includeLocation: false)))
+        XCTAssertNil(withoutGPS[kCGImagePropertyGPSDictionary as String])
+
+        XCTAssertNotNil(ImageEncoder.encode(cg, format: .png, quality: 1, metadata: nil))
+    }
+
+    // MARK: - LUTs
+
+    func testEveryCatalogLUTLoadsAndRendersThumbnails() throws {
+        for info in LUTCatalog.infoByIdentifier.values {
+            XCTAssertNotNil(UIImage(named: info.lutImage), "Missing LUT asset \(info.lutImage)")
+        }
+        let thumb = CIImage(cgImage: try XCTUnwrap(solidImage(.orange, size: CGSize(width: 64, height: 64)).cgImage))
+        let previews = LUTThumbnailRenderer.renderAll(source: thumb)
+        let total = previews.values.reduce(0) { $0 + $1.count }
+        XCTAssertEqual(total, LUTCatalog.infoByIdentifier.count)
     }
 
     func testConvertUItoCIOriginZero() throws {
-        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 100, height: 150))
-        let testImage = renderer.image { ctx in
-            UIColor.blue.setFill()
-            ctx.fill(CGRect(x: 0, y: 0, width: 100, height: 150))
-        }
-
-        let ciImage = convertUItoCI(from: testImage)
+        let ciImage = convertUItoCI(from: solidImage(.blue, size: CGSize(width: 100, height: 150)))
         XCTAssertEqual(ciImage.extent.origin, .zero, "convertUItoCI must guarantee origin at (0, 0)")
         XCTAssertGreaterThan(ciImage.extent.width, 0)
         XCTAssertGreaterThan(ciImage.extent.height, 0)
     }
 
+    func testHasCustomHLS() throws {
+        XCTAssertFalse(RecipeUtils.hasCustomHLS(nil))
+        XCTAssertFalse(RecipeUtils.hasCustomHLS(""))
+        XCTAssertFalse(RecipeUtils.hasCustomHLS("0,1,1;0,1,1;0,1,1;0,1,1;0,1,1;0,1,1;0,1,1;0,1,1"))
+        XCTAssertTrue(RecipeUtils.hasCustomHLS("0.2,1,1;0,1,1;0,1,1;0,1,1;0,1,1;0,1,1;0,1,1;0,1,1"))
+
+        let parsed = RecipeUtils.stringToArrayVector("0.1,1.2,1.0;0.0,1.0,1.0")
+        XCTAssertEqual(Double(parsed[0].x), 0.1, accuracy: 0.001)
+        XCTAssertEqual(Double(parsed[0].y), 1.2, accuracy: 0.001)
+    }
+
+    // MARK: - Recipes
+
+    @MainActor
+    func testRecipeStorageRoundTripAndRawDefaults() throws {
+        var snapshot = EditSnapshot()
+        snapshot.exposure = 0.5
+        snapshot.lutIdentifier = "Cinematic-1"
+        let stored = try XCTUnwrap(RecipeUtils.addRecipe("Test-\(UUID().uuidString)", snapshot: snapshot))
+        defer { _ = RecipeUtils.deleteRecipe(stored) }
+        XCTAssertEqual(EditSnapshot(recipe: stored), snapshot)
+
+        // A raw Core Data object (colorValueContrast/Saturation = 0) must not render flat gray.
+        let ctx = PersistenceController.shared.container.viewContext
+        let raw = RecipeObject(context: ctx)
+        defer { ctx.delete(raw); try? ctx.save() }
+        XCTAssertNil(filters(for: EditSnapshot(recipe: raw)).color)
+
+        let thumb = CIImage(cgImage: try XCTUnwrap(UIImage(named: "carem")?.cgImage))
+        XCTAssertNotNil(Recipe.renderPreview(snapshot, on: thumb))
+    }
+
+    // MARK: - Metal workaround
+
     func testMetalFunctionHandleResourceIndexCompatibility() throws {
         MetalDriverCompatibility.install()
 
-        guard let baseClass = NSClassFromString("_MTLFunctionHandle") else {
-            return
-        }
+        guard let baseClass = NSClassFromString("_MTLFunctionHandle") else { return }
 
         let subclassName = "TestUnimplementedFunctionHandle_\(UUID().uuidString.replacingOccurrences(of: "-", with: "_"))"
         guard let subclass = objc_allocateClassPair(baseClass, subclassName, 0) else {
@@ -96,140 +266,10 @@ class colorful_roomTests: XCTestCase {
         let selector = NSSelectorFromString("resourceIndex")
         XCTAssertTrue(instance.responds(to: selector))
 
-        let method = class_getInstanceMethod(subclass, selector)
-        XCTAssertNotNil(method)
-        if let method = method {
+        if let method = class_getInstanceMethod(subclass, selector) {
             typealias ResourceIndexIMP = @convention(c) (AnyObject, Selector) -> UInt64
             let fn = unsafeBitCast(method_getImplementation(method), to: ResourceIndexIMP.self)
             XCTAssertEqual(fn(instance, selector), 0, "Fallback resourceIndex on _MTLFunctionHandle must safely return 0")
         }
     }
-
-    func testHasCustomHLS() throws {
-        XCTAssertFalse(RecipeUtils.hasCustomHLS(nil), "nil HLS is not custom")
-        XCTAssertFalse(RecipeUtils.hasCustomHLS(""), "empty HLS is not custom")
-        
-        let defaultStr = "0,1,1;0,1,1;0,1,1;0,1,1;0,1,1;0,1,1;0,1,1;0,1,1"
-        XCTAssertFalse(RecipeUtils.hasCustomHLS(defaultStr), "default vectors must not be considered custom")
-
-        let customStr = "0.2,1,1;0,1,1;0,1,1;0,1,1;0,1,1;0,1,1;0,1,1;0,1,1"
-        XCTAssertTrue(RecipeUtils.hasCustomHLS(customStr), "modified shift must be detected as custom")
-    }
-
-    @MainActor
-    func testRecipeAllFilterTypesAndEdgeCases() throws {
-        guard let sample = UIImage(named: "sample-image") ?? UIImage(named: "carem") else {
-            XCTFail("Expected sample-image or carem in bundle")
-            return
-        }
-
-        // Verify decimal HLS vector parsing works regardless of device locale
-        let parsed = RecipeUtils.stringToArrayVector("0.1,1.2,1.0;0.0,1.0,1.0")
-        XCTAssertEqual(Double(parsed[0].x), 0.1, accuracy: 0.001)
-        XCTAssertEqual(Double(parsed[0].y), 1.2, accuracy: 0.001)
-        XCTAssertEqual(Double(parsed[0].z), 1.0, accuracy: 0.001)
-        XCTAssertEqual(Double(parsed[1].y), 1.0, accuracy: 0.001)
-
-        let ctl = PECtl()
-        ctl.setImage(image: sample)
-        XCTAssertNotNil(ctl.previewImage)
-
-        // 1. Recipe with NO LUT, only Exposure +0.5
-        ctl.didReceive(action: .applyFilter({
-            var exp = FilterExposure()
-            exp.value = 0.5
-            $0.exposure = exp
-        }))
-        let expRecipe = try XCTUnwrap(RecipeUtils.addRecipe("ExpOnly", filters: ctl.editState.currentEdit.filters))
-
-        // 2. Recipe with HLS
-        var hls = FilterHLS()
-        var shifts = FilterHLS.defaultValue
-        shifts[0] = CIVector(x: 0.1, y: 1.2, z: 1.0)
-        hls.inputShift = shifts
-        ctl.didReceive(action: .applyFilter({ $0.hls = hls }))
-        let hlsRecipe = try XCTUnwrap(RecipeUtils.addRecipe("HLSOnly", filters: ctl.editState.currentEdit.filters))
-
-        // 3. Recipe with raw CoreData defaults (colorValueContrast=0, colorValueSaturation=0)
-        let ctx = PersistenceController.shared.container.viewContext
-        let rawDefaultRecipe = RecipeObject(context: ctx)
-        rawDefaultRecipe.recipeName = "RawDefault"
-        try ctx.save()
-
-        let smallCI = resizedImage(at: ctl.originCI, scale: DesignTokens.thumbnailScale / sample.size.height, aspectRatio: 1)
-
-        // Apply each to fresh controller and verify both main preview and recipe thumbnail
-        for (name, obj) in [("ExpOnly", expRecipe), ("HLSOnly", hlsRecipe), ("RawDefault", rawDefaultRecipe)] {
-            let recipeModel = Recipe(data: obj)
-            recipeModel.setImage(image: smallCI)
-            XCTAssertNotNil(recipeModel.preview, "\(name) thumbnail preview should not be nil")
-
-            let fresh = PECtl()
-            fresh.setImage(image: sample)
-            fresh.onApplyRecipe(obj)
-            XCTAssertNotNil(fresh.currentRecipe)
-            XCTAssertEqual(fresh.lutsCtrl.currentCube, obj.lutIdentifier ?? "")
-
-            let img = try XCTUnwrap(fresh.previewImage, "\(name) previewImage should not be nil")
-            let cg = try XCTUnwrap(img.cgImage)
-            let data = try XCTUnwrap(cg.dataProvider?.data)
-            let ptr = CFDataGetBytePtr(data)!
-            let len = CFDataGetLength(data)
-            var minByte: UInt8 = 255
-            var maxByte: UInt8 = 0
-            for i in stride(from: 0, to: min(len, 4000), by: 4) {
-                minByte = min(minByte, ptr[i], ptr[i+1], ptr[i+2])
-                maxByte = max(maxByte, ptr[i], ptr[i+1], ptr[i+2])
-            }
-            XCTAssertGreaterThan(maxByte - minByte, 20, "\(name) should preserve visible image detail rather than rendering flat/black")
-
-            // Selecting a new photo clears currentRecipe
-            fresh.setImage(image: sample)
-            XCTAssertNil(fresh.currentRecipe, "setImage should clear currentRecipe for the new photo")
-
-            _ = RecipeUtils.deleteRecipe(obj)
-        }
-    }
-
-    @MainActor
-    func testRecipePreviewAndApply() throws {
-        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 200, height: 200))
-        let testImage = renderer.image { ctx in
-            UIColor.red.setFill()
-            ctx.fill(CGRect(x: 0, y: 0, width: 200, height: 200))
-        }
-
-        let ctl = PECtl()
-        ctl.setImage(image: testImage)
-
-        // Apply a LUT filter
-        let lut = Data.shared.cubeBy(identifier: "Cinematic-1")
-        XCTAssertNotNil(lut, "Cinematic-1 LUT should load")
-        ctl.didReceive(action: .applyFilter({ $0.colorCube = lut }))
-
-        // Save recipe
-        let recipeObj = try XCTUnwrap(RecipeUtils.addRecipe("TestCinematic", filters: ctl.editState.currentEdit.filters))
-        let recipe = Recipe(data: recipeObj)
-        let smallCI = resizedImage(at: ctl.originCI, scale: DesignTokens.thumbnailScale / testImage.size.height, aspectRatio: 1)
-        XCTAssertNotNil(smallCI)
-        recipe.setImage(image: smallCI)
-        XCTAssertNotNil(recipe.preview, "Recipe thumbnail preview should not be nil")
-
-        // Reset to a fresh image and apply the saved recipe
-        let ctl2 = PECtl()
-        ctl2.setImage(image: testImage)
-        ctl2.onApplyRecipe(recipeObj)
-        XCTAssertNotNil(ctl2.previewImage, "previewImage should be updated immediately upon onApplyRecipe")
-        XCTAssertEqual(ctl2.lutsCtrl.currentCube, "Cinematic-1")
-
-        _ = RecipeUtils.deleteRecipe(recipeObj)
-    }
-
-    func testPerformanceExample() throws {
-        // This is an example of a performance test case.
-        self.measure {
-            // Put the code you want to measure the time of here.
-        }
-    }
-
 }

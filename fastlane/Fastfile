@@ -6,7 +6,7 @@
 # update_fastlane
 
 xcodeproj = './colorful-room.xcodeproj'
-workspace = './colorful-room.xcworkspace'
+scheme = 'colorful-room'
 
 default_platform(:ios)
 
@@ -18,7 +18,7 @@ platform :ios do
     asc_issuer_id = ENV['APP_STORE_CONNECT_ISSUER_ID'] || ENV['APP_STORE_CONNECT_API_KEY_ISSUER_ID']
     if asc_issuer_id && !asc_issuer_id.strip.empty?
       key_id = ENV.fetch('APP_STORE_CONNECT_KEY_ID', 'R989J5VADS')
-      key_path = ENV.fetch('APP_STORE_CONNECT_KEY_FILEPATH', '../khanhuitse05_AuthKey_R989J5VADS.p8')
+      key_path = ENV.fetch('APP_STORE_CONNECT_KEY_FILEPATH', '~/.appstoreconnect/private_keys/AuthKey_R989J5VADS.p8')
       resolved_key_path = File.expand_path(key_path, __dir__)
 
       app_store_connect_api_key(
@@ -37,7 +37,7 @@ platform :ios do
       build_number: latest_testflight_build_number(app_identifier: ENV['FASTLANE_APP_IDENTIFIER']) + 1
     })
     
-    build_app(workspace: workspace)
+    build_app(project: xcodeproj, scheme: scheme)
   end
 
   desc "Push a new beta build to TestFlight"

@@ -22,34 +22,6 @@ class ImageSaver: NSObject {
     /// so callers (including fire-and-forget call sites) do not deallocate the saver prematurely.
     private var inFlightRetention: ImageSaver?
 
-    func writeToPhotoAlbum(image: UIImage) {
-        withAddOnlyAuthorization { [weak self] in
-            self?.performSave(image: image)
-        }
-    }
-
-    private func performSave(image: UIImage) {
-        inFlightRetention = self
-        UIImageWriteToSavedPhotosAlbum(image, self, #selector(saveCompleted), nil)
-    }
-
-    @objc private nonisolated func saveCompleted(
-        _ image: UIImage,
-        didFinishSavingWithError error: Error?,
-        contextInfo: UnsafeRawPointer?
-    ) {
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            if let error {
-                logger.error("Save failed: \(error.localizedDescription)")
-                self.complete(with: error)
-            } else {
-                logger.info("Photo saved successfully.")
-                self.completeSuccess()
-            }
-        }
-    }
-
     /// Saves raw image data (JPEG/PNG/HEIC) to the photo library via PHPhotoLibrary.
     func writeDataToPhotoAlbum(imageData: Foundation.Data) {
         withAddOnlyAuthorization { [weak self] in

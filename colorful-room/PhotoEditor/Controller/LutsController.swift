@@ -7,65 +7,54 @@
 import Foundation
 import SwiftUI
 import PixelEnginePackage
-import CoreData
 
 @MainActor
 @Observable
 class LutsController {
-    
+
     var loadingLut: Bool = false
-    
-    // Cube
-    var collections: [Collection] = []
+
+    var collections: [Collection] { Data.shared.collections }
     var cubeSourceCG: CGImage?
-    
+
     var currentCube: String = ""
     var editingLut: Bool = false
-    
+
     var showLoading: Bool {
-        // Only show loading while we're actively loading AND have no cube image yet.
         loadingLut && cubeSourceCG == nil
     }
-    
+
+    @ObservationIgnored private var loadTask: Task<Void, Never>?
+
+    /// Renders every LUT thumbnail for `image` (thumbnail-sized) in the background.
     func setImage(image: CIImage) {
-        currentCube = ""
-        /// setImage – prepare state on the main actor
+        loadTask?.cancel()
         cubeSourceCG = nil
         loadingLut = true
-        
-        // Take a non-optional snapshot of the current collections to work on off the main actor.
-        guard let collectionsSnapshot = Data.shared.collections else {
-            loadingLut = false
-            return
-        }
-        collections = collectionsSnapshot
-        
-        Task { @MainActor [weak self] in
-            guard let self = self else { return }
-            // Prepare cube previews
-            guard let newCubeSourceCG = sharedContext.createCGImage(image, from: image.extent) else {
-                self.loadingLut = false
-                return
+
+        let source = UncheckedSendable(image)
+        loadTask = Task { [weak self] in
+            let rendered = await Task.detached(priority: .userInitiated) {
+                UncheckedSendable((
+                    sharedContext.createCGImage(source.value, from: source.value.extent),
+                    LUTThumbnailRenderer.renderAll(source: source.value)
+                ))
+            }.value
+            guard !Task.isCancelled, let self else { return }
+            let (sourceCG, previews) = rendered.value
+            for collection in self.collections {
+                collection.cubePreviews = previews[collection.identifier] ?? []
             }
-            
-            for collection in collectionsSnapshot {
-                collection.setImage(image: image)
-            }
-            
-            self.cubeSourceCG = newCubeSourceCG
+            self.cubeSourceCG = sourceCG
             self.loadingLut = false
         }
     }
-    
-    
-    ///
-    func selectCube(_ value:String){
+
+    func selectCube(_ value: String) {
         currentCube = value
     }
-    
-    ///
-    func onSetEditingMode(_ value:Bool){
+
+    func onSetEditingMode(_ value: Bool) {
         editingLut = value
     }
-    
 }

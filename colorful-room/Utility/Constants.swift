@@ -28,12 +28,10 @@ public enum Constants {
 /// Centralized design tokens to replace magic numbers across the codebase.
 public enum DesignTokens {
     // MARK: - Preview & Image Sizes
-    static let previewSize: CGFloat = 512
-    static let thumbnailScale: CGFloat = 128
-
-    // MARK: - Timing
-    static let filterDebounceNanoseconds: UInt64 = 300_000_000 // 0.3s
-    static let initialLoadDelayNanoseconds: UInt64 = 300_000_000 // 0.3s
+    /// Longest edge (pixels) of the on-screen editing preview.
+    static let previewMaxPixels: CGFloat = 2048
+    /// Longest edge (pixels) of the image LUT and recipe thumbnails are rendered from.
+    static let thumbnailScale: CGFloat = 300
 
     // MARK: - Corner Radii
     static let cornerRadiusSmall: CGFloat = 8

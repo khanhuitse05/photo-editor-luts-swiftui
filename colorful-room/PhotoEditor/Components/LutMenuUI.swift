@@ -28,10 +28,12 @@ struct LutMenuUI: View {
     private var favManager: FavoritesManager { FavoritesManager.shared }
     
     /// Gather all cube previews from all collections that match the given identifiers.
-    private var favoriteCubes: [PreviewFilterColorCube] {
-        let allPreviews = shared.lutsCtrl.collections.flatMap { $0.cubePreviews }
-        let lookup = Dictionary(allPreviews.map { ($0.filter.identifier, $0) }, uniquingKeysWith: { first, _ in first })
-        return Array(favManager.favoriteIdentifiers).compactMap { lookup[$0] }
+    /// Favorites in catalog order (a Set has no stable order, which made the row shuffle).
+    private var favoriteCubes: [LUTPreview] {
+        let favorites = favManager.favoriteIdentifiers
+        return shared.lutsCtrl.collections
+            .flatMap { $0.cubePreviews }
+            .filter { favorites.contains($0.identifier) }
     }
 
     private var visibleCategoryKeys: [String] {
@@ -71,7 +73,7 @@ struct LutMenuUI: View {
                                 if !favoriteCubes.isEmpty {
                                     HStack(spacing: 12) {
                                         lutDivider
-                                        ForEach(favoriteCubes, id: \.filter.identifier) { cube in
+                                        ForEach(favoriteCubes) { cube in
                                             LUTButton(cube: cube)
                                         }
                                     }
@@ -88,7 +90,7 @@ struct LutMenuUI: View {
                                     if !collection.cubePreviews.isEmpty {
                                         HStack(spacing: 12) {
                                             lutDivider
-                                            ForEach(collection.cubePreviews, id: \.filter.identifier) { cube in
+                                            ForEach(collection.cubePreviews) { cube in
                                                 LUTButton(cube: cube)
                                             }
                                         }

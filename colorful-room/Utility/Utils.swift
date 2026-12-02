@@ -45,9 +45,3 @@ enum MetalDriverCompatibility {
         _ = installOnce
     }
 }
-
-class Utils{
-    static func loadShopurtUrl(){
-        
-    }
-}

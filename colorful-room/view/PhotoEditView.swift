@@ -7,159 +7,123 @@
 //
 
 import SwiftUI
+import PhotosUI
 
-
+/// The editor screen. Pushed onto the home screen's NavigationStack (no nested stack), so the
+/// system back button and swipe-back work and Export / Crop push onto the same stack.
 struct PhotoEditView: View {
-    private let initialImage: UIImage?
-    private let recentEditEntry: RecentEditEntry?
 
     @State private var showImagePicker = false
+    @State private var pickerItem: PhotosPickerItem?
     @State private var showBatchEdit = false
     @State private var showHistory = false
-    @State private var pickImage: UIImage?
+    @State private var loadError: String?
     @Environment(PECtl.self) var shared: PECtl
-    @Environment(\.dismiss) var dismiss
-
-    init(image initImage: UIImage?, recentEditEntry: RecentEditEntry? = nil) {
-        self.initialImage = initImage
-        self.recentEditEntry = recentEditEntry
-    }
-
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                Color(uiColor: .systemBackground)
-                    .ignoresSafeArea(.all)
-                VStack {
-                    HStack(spacing: 12) {
-                        Button(action: {
-                            self.showImagePicker = true
-                        }) {
-                            Label("Library", systemImage: "photo.on.rectangle.angled")
-                                .font(.subheadline)
-                        }
-                        .buttonStyle(.glass)
-                        .accessibilityLabel("Photo Library")
-                        .accessibilityHint("Opens photo library to pick a different image")
-
-                        Spacer()
-
-                        if shared.previewImage != nil {
-                            // History button
-                            Button {
-                                HapticManager.impact(.light)
-                                showHistory = true
-                            } label: {
-                                Image(systemName: "clock.arrow.circlepath")
-                                    .font(.subheadline)
-                            }
-                            .buttonStyle(.glass)
-                            .accessibilityLabel("History")
-                            .accessibilityHint("View recent editing sessions")
-                            
-                            // Batch edit
-                            Button {
-                                HapticManager.impact(.light)
-                                showBatchEdit = true
-                            } label: {
-                                Image(systemName: "rectangle.stack.badge.play")
-                                    .font(.subheadline)
-                            }
-                            .buttonStyle(.glass)
-                            .accessibilityLabel("Batch Edit")
-                            .accessibilityHint("Apply current edits to multiple photos at once")
-
-                            NavigationLink(destination: ExportView()) {
-                                Label("Export", systemImage: "square.and.arrow.up")
-                                    .font(.subheadline)
-                            }
-                            .buttonStyle(.glass)
-                            .accessibilityLabel("Export")
-                            .accessibilityHint("Opens the export screen to save your edited photo")
-                        }
+        PhotoEditorView()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        showImagePicker = true
+                    } label: {
+                        Label("Library", systemImage: "photo.on.rectangle.angled")
                     }
-                    .padding(.horizontal)
-                    .padding(.top, 8)
-                    .zIndex(1)
-                    PhotoEditorView().frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .zIndex(0)
+                    .accessibilityHint("Opens photo library to pick a different image")
                 }
-            }
-            .toolbar(.hidden, for: .navigationBar)
-        }
-        .sheet(isPresented: $showImagePicker, onDismiss: self.loadImage) {
-            ZStack {
-                ImagePicker(image: self.$pickImage)
-            }
-        }
-        .sheet(isPresented: $showBatchEdit) {
-            BatchEditView()
-                .environment(shared)
-        }
-        .sheet(isPresented: $showHistory) {
-            RecentEditsView { entry in
-                // Load the image and restore filters
-                if let image = RecentEditsManager.shared.loadImage(for: entry) {
-                    shared.setImage(image: image)
-                    // Wait for setImage to complete, then restore filters
-                    Task {
-                        // Give setImage time to rebuild the editing stack
-                        try? await Task.sleep(nanoseconds: 100_000_000) // 0.1s
-                        let filterClosure = RecentEditsManager.shared.restoreFilters(from: entry)
-                        shared.didReceive(action: .applyFilter(filterClosure))
+
+                if shared.previewImage != nil {
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        Button {
+                            HapticManager.impact(.light)
+                            showHistory = true
+                        } label: {
+                            Label("History", systemImage: "clock.arrow.circlepath")
+                        }
+                        .accessibilityHint("View recent editing sessions")
+
+                        Button {
+                            HapticManager.impact(.light)
+                            showBatchEdit = true
+                        } label: {
+                            Label("Batch Edit", systemImage: "rectangle.stack.badge.play")
+                        }
+                        .accessibilityHint("Apply current edits to multiple photos at once")
+                    }
+
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+
+                    ToolbarItem(placement: .topBarTrailing) {
+                        NavigationLink {
+                            ExportView()
+                        } label: {
+                            Label("Export", systemImage: "square.and.arrow.up")
+                        }
+                        .accessibilityHint("Opens the export screen to save your edited photo")
                     }
                 }
             }
-        }
-        .task(id: initialImage) {
-            guard let image = initialImage else { return }
-            if shared.originUI !== image {
-                shared.setImage(image: image)
+            .photosPicker(isPresented: $showImagePicker, selection: $pickerItem, matching: .images, preferredItemEncoding: .current)
+            .onChange(of: pickerItem) { _, item in
+                guard let item else { return }
+                pickerItem = nil
+                Task { await openPhoto(item) }
             }
-            
-            // If we have a recentEditEntry, restore filters after image loads
-            if let entry = recentEditEntry {
-                // Wait for setImage to complete, then restore filters
-                try? await Task.sleep(nanoseconds: 100_000_000) // 0.1s
-                let filterClosure = RecentEditsManager.shared.restoreFilters(from: entry)
-                shared.didReceive(action: .applyFilter(filterClosure))
+            .sheet(isPresented: $showBatchEdit) {
+                BatchEditView()
+                    .environment(shared)
             }
-        }
-        .onDisappear {
-            // Auto-save current editing session if edits exist
-            if let originUI = shared.originUI,
-               let editState = shared.editState,
-               editState.canUndo {
-                RecentEditsManager.shared.saveEdit(
-                    image: originUI,
-                    filters: editState.currentEdit.filters
-                )
+            .sheet(isPresented: $showHistory) {
+                RecentEditsView { entry in
+                    Task { await openRecent(entry) }
+                }
             }
+            .alert("Couldn't Open Photo", isPresented: Binding(get: { loadError != nil }, set: { if !$0 { loadError = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(loadError ?? "")
+            }
+            .onDisappear {
+                // Leaving the editor (back to home): keep this session in Recent Edits.
+                shared.saveRecentEditIfNeeded()
+            }
+    }
+
+    private func openPhoto(_ item: PhotosPickerItem) async {
+        do {
+            guard let photo = try await PhotoImporter.load(item) else {
+                loadError = String(localized: "This photo format isn't supported.")
+                return
+            }
+            shared.saveRecentEditIfNeeded()
+            shared.setImage(image: photo.image, metadata: photo.metadata)
+        } catch {
+            loadError = error.localizedDescription
         }
     }
 
-
-    func loadImage() {
-        guard let image = self.pickImage else {
+    private func openRecent(_ entry: RecentEditEntry) async {
+        guard let photo = await RecentEditsManager.shared.loadImage(for: entry) else {
+            RecentEditsManager.shared.deleteEntry(entry)
+            loadError = String(localized: "The original photo for this edit is no longer available.")
             return
         }
-        self.pickImage = nil
-        self.shared.setImage(image: image)
+        shared.saveRecentEditIfNeeded()
+        await shared.restore(entry, photo: photo)
     }
 }
 
-
-
-
-struct PhotoEditView_Previews: PreviewProvider {
-
-    static var previews: some View {
-        Group {
-            PhotoEditView(image: UIImage(named: "carem"))
-                .background(Color(UIColor.systemBackground))
-                .environment(\.colorScheme, .dark)
-                .environment(PECtl.shared)
-        }
+#Preview {
+    NavigationStack {
+        PhotoEditView()
+            .environment(PECtl.shared)
+            .onAppear {
+                if let image = UIImage(named: "carem") {
+                    PECtl.shared.setImage(image: image)
+                }
+            }
     }
 }

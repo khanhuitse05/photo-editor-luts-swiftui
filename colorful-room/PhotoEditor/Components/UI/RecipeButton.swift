@@ -19,7 +19,7 @@ struct RecipeButton: View {
     @State private var showDeleteConfirmation = false
 
     private var recipeName: String {
-        data.data.recipeName ?? "Recipe \(index)"
+        data.name
     }
 
     var body: some View {

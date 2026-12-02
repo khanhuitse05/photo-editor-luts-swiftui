@@ -13,22 +13,11 @@ struct RecipeMenuUI: View {
 
     @Environment(PECtl.self) var shared: PECtl
 
-    @State var showInputName: Bool = false
-    @State private var renameTarget: Int? = nil
-
-    private var showRenameAlert: Binding<Bool> {
-        Binding(
-            get: { renameTarget != nil },
-            set: { if !$0 { renameTarget = nil } }
-        )
-    }
-
-    private var renameCurrentName: String {
-        guard let idx = renameTarget,
-              idx >= 0,
-              idx < shared.recipesCtrl.recipes.count else { return "" }
-        return shared.recipesCtrl.recipes[idx].data.recipeName ?? "Recipe"
-    }
+    @State private var showInputName = false
+    @State private var newName = ""
+    @State private var renameTarget: Int?
+    @State private var renameText = ""
+    @State private var showSaveError = false
 
     var body: some View {
         let hasEdit = shared.hasRecipeToSave
@@ -55,7 +44,10 @@ struct RecipeMenuUI: View {
                                 data: item,
                                 on: item.data.objectID == shared.currentRecipe?.objectID,
                                 index: index,
-                                onRename: { renameTarget = index }
+                                onRename: {
+                                    renameText = item.name
+                                    renameTarget = index
+                                }
                             )
                         }
 
@@ -67,22 +59,37 @@ struct RecipeMenuUI: View {
             }
 
         }
-        .alert(isPresented: $showInputName,
-                    TextAlert(title: "Enter your Recipe name",
-                                  message: "",
-                              keyboardType: .default) { result in
-                      if let text = result {
-                          shared.recipesCtrl.addRecipe(text)
-                      }
-                    })
-        .alert(isPresented: showRenameAlert,
-               TextAlert(title: "Rename Recipe",
-                         message: "Enter a new name",
-                         placeholder: renameCurrentName,
-                         keyboardType: .default) { result in
-                   if let text = result, !text.isEmpty, let idx = renameTarget {
-                       shared.recipesCtrl.renameRecipe(idx, to: text)
-                   }
-               })
+        .alert("Save Recipe", isPresented: $showInputName) {
+            TextField("Recipe name", text: $newName)
+            Button("Save") {
+                let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !shared.recipesCtrl.addRecipe(name.isEmpty ? String(localized: "My Recipe") : name) {
+                    showSaveError = true
+                }
+                newName = ""
+            }
+            Button("Cancel", role: .cancel) { newName = "" }
+        } message: {
+            Text("Save the current adjustments so you can apply them to other photos.")
+        }
+        .alert("Rename Recipe", isPresented: Binding(
+            get: { renameTarget != nil },
+            set: { if !$0 { renameTarget = nil } }
+        )) {
+            TextField("Recipe name", text: $renameText)
+            Button("Rename") {
+                let name = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
+                if let index = renameTarget, !name.isEmpty {
+                    shared.recipesCtrl.renameRecipe(index, to: name)
+                }
+                renameTarget = nil
+            }
+            Button("Cancel", role: .cancel) { renameTarget = nil }
+        }
+        .alert("Couldn't Save Recipe", isPresented: $showSaveError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Your recipe couldn't be stored on this device. Free up some storage and try again.")
+        }
     }
 }

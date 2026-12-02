@@ -11,15 +11,15 @@ import PixelEnginePackage
 
 struct LUTButton: View {
     
-    var cube:PreviewFilterColorCube
+    var cube: LUTPreview
     
     @Environment(PECtl.self) var shared: PECtl
     
     private var favManager: FavoritesManager { FavoritesManager.shared }
     
     var body: some View {
-        let on = shared.lutsCtrl.currentCube == cube.filter.identifier
-        let isFav = favManager.isFavorite(cube.filter.identifier)
+        let on = shared.lutsCtrl.currentCube == cube.identifier
+        let isFav = favManager.isFavorite(cube.identifier)
         
         return Button(action:{
             if(on){
@@ -30,7 +30,7 @@ struct LUTButton: View {
         }){
             VStack(spacing: 0){
                 ZStack(alignment: .topTrailing) {
-                    Image(uiImage: UIImage(cgImage: cube.cgImage))
+                    Image(decorative: cube.image, scale: 1)
                         .renderingMode(.original)
                         .resizable()
                         .aspectRatio(contentMode: .fill)
@@ -43,7 +43,7 @@ struct LUTButton: View {
                             .padding(3)
                     }
                 }
-                Text(cube.filter.name)
+                Text(cube.name)
                     .font(.caption)
                     .frame(width: DesignTokens.lutThumbnailSize, height: 24)
                     .foregroundStyle(.primary)
@@ -55,7 +55,7 @@ struct LUTButton: View {
         .contextMenu {
             Button {
                 HapticManager.selection()
-                favManager.toggleFavorite(cube.filter.identifier)
+                favManager.toggleFavorite(cube.identifier)
             } label: {
                 Label(
                     isFav ? "Remove from Favorites" : "Add to Favorites",
@@ -63,15 +63,15 @@ struct LUTButton: View {
                 )
             }
         }
-        .accessibilityLabel("\(cube.filter.name) filter")
+        .accessibilityLabel("\(cube.name) filter")
         .accessibilityHint(on ? "Tap to adjust intensity" : "Tap to apply this LUT filter")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
     
     func valueChanged() {
         HapticManager.selection()
-        shared.lutsCtrl.currentCube = cube.filter.identifier
-        shared.didReceive(action: PECtlAction.applyFilter({ $0.colorCube = self.cube.filter }))
+        guard let filter = LUTCache.shared.cube(identifier: cube.identifier) else { return }
+        shared.didReceive(action: PECtlAction.applyFilter({ $0.colorCube = filter }))
     }
     func editAmong(){
         HapticManager.impact(.light)
@@ -111,7 +111,6 @@ struct NeutralButton: View {
     
     func valueChanged() {
         HapticManager.selection()
-        shared.lutsCtrl.selectCube("")
         shared.didReceive(action: PECtlAction.applyFilter({ $0.colorCube = nil }))
     }
 }

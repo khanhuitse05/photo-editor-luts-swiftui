@@ -7,6 +7,7 @@
 
 import UIKit
 
+@MainActor
 enum HapticManager {
 
     /// Triggers an impact haptic with the given style.

@@ -1,5 +1,5 @@
 //
-//  Export.swift
+//  ExportController.swift
 //  colorful-room
 //
 //  Created by Ping9 on 16/01/2022.
@@ -8,23 +8,11 @@
 import Foundation
 import SwiftUI
 import PixelEnginePackage
-import QCropper
-import CoreData
-import ImageIO
-import UniformTypeIdentifiers
 import os
 
 private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "colorful-room", category: "ExportController")
 
-// MARK: - Export Format & Quality
-
-enum ExportFormat: String, CaseIterable, Identifiable {
-    case heic = "HEIC"
-    case jpeg = "JPEG"
-    case png = "PNG"
-
-    var id: String { rawValue }
-}
+// MARK: - Export options
 
 enum ExportQuality: String, CaseIterable, Identifiable {
     case high = "High"
@@ -35,9 +23,28 @@ enum ExportQuality: String, CaseIterable, Identifiable {
 
     var compressionQuality: CGFloat {
         switch self {
-        case .high: return 1.0
-        case .medium: return 0.7
-        case .low: return 0.4
+        case .high: return 0.92
+        case .medium: return 0.75
+        case .low: return 0.5
+        }
+    }
+}
+
+enum ExportSize: String, CaseIterable, Identifiable {
+    case original = "Original"
+    case large = "4K"
+    case medium = "2048 px"
+    case social = "1080 px"
+
+    var id: String { rawValue }
+
+    /// Longest edge in pixels, or nil to keep full resolution.
+    var maxPixels: CGFloat? {
+        switch self {
+        case .original: return nil
+        case .large: return 3840
+        case .medium: return 2048
+        case .social: return 1080
         }
     }
 }
@@ -46,7 +53,7 @@ enum ExportQuality: String, CaseIterable, Identifiable {
 
 @MainActor
 @Observable
-class ExportController {
+final class ExportController {
 
     enum ExportState: Equatable {
         case idle
@@ -55,67 +62,103 @@ class ExportController {
         case error(String)
     }
 
-    // Export
-    var originExport: UIImage?
     var exportState: ExportState = .idle
-    var exportFormat: ExportFormat = .jpeg
-    var exportQuality: ExportQuality = .high
-    private var activeSaver: ImageSaver?
+    /// Screen-sized preview of the final image.
+    var previewImage: UIImage?
+    var previewAspectRatio: CGFloat = 1
 
-    var originRatio: Double {
-        PECtl.shared.originUI.size.width / PECtl.shared.originUI.size.height
+    var format: ExportFormat = ExportFormat(rawValue: UserDefaults.standard.string(forKey: Keys.format) ?? "") ?? .jpeg {
+        didSet { UserDefaults.standard.set(format.rawValue, forKey: Keys.format) }
+    }
+    var quality: ExportQuality = ExportQuality(rawValue: UserDefaults.standard.string(forKey: Keys.quality) ?? "") ?? .high {
+        didSet { UserDefaults.standard.set(quality.rawValue, forKey: Keys.quality) }
+    }
+    var size: ExportSize = ExportSize(rawValue: UserDefaults.standard.string(forKey: Keys.size) ?? "") ?? .original {
+        didSet { UserDefaults.standard.set(size.rawValue, forKey: Keys.size) }
+    }
+    var includeLocation: Bool = UserDefaults.standard.object(forKey: Keys.location) as? Bool ?? true {
+        didSet { UserDefaults.standard.set(includeLocation, forKey: Keys.location) }
     }
 
-    var controller: PECtl {
-        PECtl.shared
+    var hasLocation: Bool { ImageEncoder.hasLocation(controller.originMetadata) }
+    var isReady: Bool { finalImage != nil }
+
+    private enum Keys {
+        static let format = "export.format"
+        static let quality = "export.quality"
+        static let size = "export.size"
+        static let location = "export.includeLocation"
     }
 
-    @MainActor
-    func prepareExport() {
-        guard originExport == nil else { return }
+    @ObservationIgnored private var finalImage: CIImage?
+    @ObservationIgnored private var activeSaver: ImageSaver?
 
+    private var controller: PECtl { PECtl.shared }
+
+    // MARK: - Prepare
+
+    /// Builds the full-resolution result (lazily) and renders a screen-sized preview in the background.
+    func prepareExport() async {
+        guard finalImage == nil else { return }
         controller.didReceive(action: .commit)
 
-        if let cropperState = controller.cropperCtrl.state {
-            guard let originRender = controller.originUI.cropped(withCropperState: cropperState) else {
-                logger.error("Failed to crop image for export.")
-                exportState = .error("Failed to prepare image for export.")
-                return
-            }
-            let source = StaticImageSource(source: convertUItoCI(from: originRender))
-            self.originExport = controller.editState.makeCustomRenderer(source: source)
-                .render(resolution: .full)
-        } else {
-            self.originExport = controller.editState.makeRenderer().render(resolution: .full)
+        guard let source = controller.editSourceCI,
+              let filters = controller.editState?.currentEdit.filters,
+              let output = EditSnapshot(filters: filters).apply(to: source) else {
+            exportState = .error(String(localized: "Failed to prepare image for export."))
+            return
         }
+        finalImage = output
+        previewAspectRatio = source.extent.height > 0 ? source.extent.width / source.extent.height : 1
 
-        if originExport == nil {
-            logger.error("Render returned nil during export preparation.")
-            exportState = .error("Failed to render the final image.")
+        let preview = ImagePipeline.scaled(output, maxPixels: DesignTokens.previewMaxPixels)
+        if let cg = await ImagePipeline.render(preview, extent: preview.extent, colorSpace: controller.renderColorSpace) {
+            previewImage = UIImage(cgImage: cg)
         }
     }
 
     func resetExport() {
-        originExport = nil
+        finalImage = nil
+        previewImage = nil
         exportState = .idle
         activeSaver = nil
     }
 
-    func exportOrigin() {
+    // MARK: - Encode
+
+    /// Renders at the chosen size and encodes with metadata, entirely off the main thread.
+    private func encodedData() async -> Foundation.Data? {
+        guard let finalImage else { return nil }
+        let job = UncheckedSendable((
+            finalImage,
+            size.maxPixels,
+            format,
+            quality.compressionQuality,
+            controller.originMetadata,
+            includeLocation,
+            controller.renderColorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!
+        ))
+        return await Task.detached(priority: .userInitiated) { () -> Foundation.Data? in
+            let (image, maxPixels, format, quality, metadata, includeLocation, colorSpace) = job.value
+            let sized = maxPixels.map { ImagePipeline.scaled(image, maxPixels: $0) } ?? image
+            guard let cg = sharedContext.createCGImage(sized, from: sized.extent, format: .RGBA8, colorSpace: colorSpace) else {
+                return nil
+            }
+            return ImageEncoder.encode(cg, format: format, quality: quality, metadata: metadata, includeLocation: includeLocation)
+        }.value
+    }
+
+    // MARK: - Save
+
+    func save() async {
         guard exportState != .exporting else { return }
-
-        guard let origin = originExport else {
-            exportState = .error("No image available to save.")
-            return
-        }
-
-        guard let imageData = encodeImage(origin) else {
-            exportState = .error("Failed to encode image as \(exportFormat.rawValue).")
+        exportState = .exporting
+        guard let data = await encodedData() else {
+            logger.error("Encoding failed for \(self.format.rawValue).")
+            exportState = .error(String(localized: "Failed to encode image as \(format.rawValue)."))
             HapticManager.notification(.error)
             return
         }
-
-        exportState = .exporting
 
         let saver = ImageSaver()
         activeSaver = saver
@@ -130,33 +173,32 @@ class ExportController {
             self?.exportState = .error(error.localizedDescription)
             HapticManager.notification(.error)
         }
-        saver.writeDataToPhotoAlbum(imageData: imageData)
+        saver.writeDataToPhotoAlbum(imageData: data)
     }
 
-    // MARK: - Image Encoding
+    // MARK: - Share
 
-    private func encodeImage(_ image: UIImage) -> Foundation.Data? {
-        switch exportFormat {
-        case .jpeg:
-            return image.jpegData(compressionQuality: exportQuality.compressionQuality)
-        case .png:
-            return image.pngData()
-        case .heic:
-            return heicData(for: image, compressionQuality: exportQuality.compressionQuality)
+    /// Writes the encoded image to a temporary file so share targets receive the real format and metadata.
+    func makeShareFile() async -> URL? {
+        guard exportState != .exporting else { return nil }
+        exportState = .exporting
+        defer { if exportState == .exporting { exportState = .idle } }
+
+        guard let data = await encodedData() else {
+            exportState = .error(String(localized: "Failed to encode image as \(format.rawValue)."))
+            return nil
         }
-    }
-
-    private func heicData(for image: UIImage, compressionQuality: CGFloat) -> Foundation.Data? {
-        guard let cgImage = image.cgImage else { return nil }
-        let data = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(
-            data, UTType.heic.identifier as CFString, 1, nil
-        ) else { return nil }
-        let options: [CFString: Any] = [
-            kCGImageDestinationLossyCompressionQuality: compressionQuality
-        ]
-        CGImageDestinationAddImage(destination, cgImage, options as CFDictionary)
-        guard CGImageDestinationFinalize(destination) else { return nil }
-        return data as Foundation.Data
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("SnapTune-\(formatter.string(from: Date()))")
+            .appendingPathExtension(format.fileExtension)
+        do {
+            try data.write(to: url, options: .atomic)
+            return url
+        } catch {
+            exportState = .error(error.localizedDescription)
+            return nil
+        }
     }
 }

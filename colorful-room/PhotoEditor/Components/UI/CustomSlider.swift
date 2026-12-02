@@ -42,9 +42,21 @@ struct FilterSlider : View {
             CustomSlider(value: $value, defaultValue: defaultValue, range: range)
                 .frame(height: 28)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(lable.isEmpty ? "Adjustment" : lable)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(lable.isEmpty ? String(localized: "Adjustment") : lable)
         .accessibilityValue(displayValue(self.value))
+        .accessibilityHint("Swipe up or down to adjust. Double-tap the slider to reset.")
+        .accessibilityAdjustableAction { direction in
+            let step = (range.1 - range.0) / 20
+            switch direction {
+            case .increment: value = min(range.1, value + step)
+            case .decrement: value = max(range.0, value - step)
+            @unknown default: break
+            }
+        }
+        .accessibilityAction(named: "Reset") {
+            value = defaultValue
+        }
     }
     
     func displayValue(_ value: Double) -> String {
@@ -58,6 +70,10 @@ struct CustomSlider: View {
     var range: (Double, Double) = (0, 1)
     var knobDiameter: CGFloat = 20
     var dotDiameter: CGFloat = 5
+
+    /// Fraction of the range within which the value snaps to the default (with a haptic tick).
+    private let snapFraction = 0.02
+    @State private var lastTapEnd: Date = .distantPast
     
     var body: some View {
         GeometryReader { geometry in
@@ -76,6 +92,15 @@ struct CustomSlider: View {
                     updateValue(location: gesture.location.x, travel: travel)
                 }
                 .onEnded { gesture in
+                    let isTap = abs(gesture.translation.width) < 4 && abs(gesture.translation.height) < 4
+                    if isTap && Date().timeIntervalSince(lastTapEnd) < 0.35 {
+                        // Double-tap: reset to the default value.
+                        value = defaultValue
+                        HapticManager.impact(.light)
+                        lastTapEnd = .distantPast
+                        return
+                    }
+                    lastTapEnd = isTap ? Date() : .distantPast
                     updateValue(location: gesture.location.x, travel: travel)
                 }
             
@@ -115,7 +140,16 @@ struct CustomSlider: View {
         guard valueSpan != 0 else { return }
         let clampedX = min(max(location, knobDiameter / 2), knobDiameter / 2 + travel)
         let fraction = Double((clampedX - knobDiameter / 2) / travel)
-        let newValue = range.0 + fraction * valueSpan
+        var newValue = range.0 + fraction * valueSpan
+
+        // Snap to the default value and tick once when crossing or landing on it.
+        let snapped = abs(newValue - defaultValue) <= abs(valueSpan) * snapFraction
+        if snapped { newValue = defaultValue }
+        let wasAtDefault = value == defaultValue
+        let crossed = (value - defaultValue) * (newValue - defaultValue) < 0
+        if (snapped && !wasAtDefault) || crossed {
+            HapticManager.selection()
+        }
         self.value = newValue
     }
 }

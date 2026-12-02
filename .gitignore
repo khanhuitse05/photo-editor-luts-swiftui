@@ -85,3 +85,4 @@ fastlane/README.md
 *.p8
 .cursor
 apple-review/
+temp-plan/

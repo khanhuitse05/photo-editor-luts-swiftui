@@ -1,13 +1,34 @@
-
 # Changelog
-## 1.0
-- Basic editor, include HLS editor, export your picture and LUTs image", date: "August 15, 2020
-## 1.2
-- You can crop image, import more LUTs templates
 
-# Roadmap
-## 2.0
-- Add Effect tool & export all effect", content: "You can add effect and export all effects image that you can use for AR filter
+## Unreleased
+### Fixed
+- Cancelling the photo picker no longer re-opens the previous photo and wipes its edits.
+- The LUT strip now highlights the applied LUT after undo/redo, crop, recipes and "Continue Editing".
+- Recent Edits no longer fill up with duplicates of the same session, and now remember the crop.
+- Batch Edit reports real failures, honours the chosen format and no longer mentions a non-existent clipboard.
+- Renaming a recipe updates its label immediately; saving a recipe shows an error if storage fails.
 
-## 3.0
-- Export Spark AR filter", content: "You can export Spark AR project file when done editing!
+### Performance
+- Preview rendering moved off the main thread with latest-wins coalescing: sliders update live (no 300 ms debounce).
+- LUT and recipe thumbnails render in the background, in parallel; LUT cubes are cached instead of rebuilt (~140 MB less memory).
+- Export, crop, Batch Edit and Recent Edits saving run in the background; Batch Edit streams one photo at a time.
+
+### Improved
+- Photo picking uses the system PhotosPicker (no library permission prompt, iCloud downloads, limited library).
+- Exports keep the photo's date, camera and (optionally) location, keep Display P3 color, and offer size presets.
+- Share sends the encoded file (JPEG/HEIC/PNG) instead of a re-compressed image.
+- Sliders: snap with a haptic tick at the default, double-tap to reset, VoiceOver adjustable.
+- Single navigation stack: system back button and swipe-back work in the editor.
+
+### Project
+- QCropper moved from CocoaPods to a local Swift package; CocoaPods and the workspace were removed.
+- New CI workflow (build + unit tests), shared scheme, String Catalog, dead code removed.
+
+## 1.1.0
+- Liquid Glass redesign, favorites, batch edit, recent edits, recipes management.
+
+## 1.2 (legacy "Colorful Room")
+- Crop images, more LUT templates.
+
+## 1.0 (legacy "Colorful Room")
+- Basic editor with HSL, export photos and LUT images.

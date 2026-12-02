@@ -24,7 +24,7 @@ struct ColorCubeControl: View {
                 self.valueChanged()
         }
         )
-        return  FilterSlider(value: intensity, range: (0, 1), defaultValue: 0, rangeDisplay: (0, 100)).onAppear(perform: didReceiveCurrentEdit)
+        return  FilterSlider(value: intensity, range: (0, 1), defaultValue: 1, rangeDisplay: (0, 100)).onAppear(perform: didReceiveCurrentEdit)
     }
     
     func didReceiveCurrentEdit() {

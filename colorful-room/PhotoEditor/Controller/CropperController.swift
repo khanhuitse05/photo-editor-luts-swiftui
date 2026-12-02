@@ -1,16 +1,17 @@
 //
-//  AdjustmentController.swift
+//  CropperController.swift
 //  colorful-room
 //
 //  Created by Ping9 on 28/06/2022.
 //
 import QCropper
 
-class CropperController{
-    
-    var state:CropperState?
-    
-    func setState(_ state:CropperState?){
+@MainActor
+final class CropperController {
+
+    private(set) var state: CropperState?
+
+    func setState(_ state: CropperState?) {
         self.state = state
     }
 }

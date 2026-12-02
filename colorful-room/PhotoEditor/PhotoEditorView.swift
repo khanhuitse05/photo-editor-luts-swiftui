@@ -52,6 +52,7 @@ struct PhotoEditorView: View {
                         .accessibilityLabel("No photo loaded")
                     }
                     EditMenuView()
+                        .disabled(shared.editState == nil || shared.isPreparing)
                         .frame(
                             width: isWide ? DesignTokens.editSidePanelWidth : nil,
                             height: isWide ? nil : DesignTokens.editMenuHeight

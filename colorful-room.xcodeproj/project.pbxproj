@@ -3,15 +3,16 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 55;
+	objectVersion = 60;
 	objects = {
 
 /* Begin PBXBuildFile section */
+		16A88D2C88ED91070A1A6FC9 /* ImagePipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 394E1E8924CCC949F3DC2A1B /* ImagePipeline.swift */; };
+		39541EE4A1A576B86A8060DC /* QCropper in Frameworks */ = {isa = PBXBuildFile; productRef = D358BA5AF19F766237E2CF44 /* QCropper */; };
 		5909A0BD2792CADF00431609 /* RecipeUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5909A0BC2792CADF00431609 /* RecipeUtils.swift */; };
 		5924F5122794062C00BE7705 /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5924F5112794062C00BE7705 /* Constants.swift */; };
 		5924F515279408AE00BE7705 /* Action.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5924F514279408AE00BE7705 /* Action.swift */; };
 		5924F517279408BC00BE7705 /* ExportController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5924F516279408BC00BE7705 /* ExportController.swift */; };
-		5924F519279413EA00BE7705 /* StorageUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5924F518279413EA00BE7705 /* StorageUtils.swift */; };
 		592B4E5127132BF400BBF5BA /* colorful_roomApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 592B4E5027132BF400BBF5BA /* colorful_roomApp.swift */; };
 		592B4E5327132BF400BBF5BA /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 592B4E5227132BF400BBF5BA /* ContentView.swift */; };
 		592B4E5527132BF500BBF5BA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 592B4E5427132BF500BBF5BA /* Assets.xcassets */; };
@@ -21,12 +22,9 @@
 		592B4E6727132BF600BBF5BA /* colorful_roomTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 592B4E6627132BF600BBF5BA /* colorful_roomTests.swift */; };
 		592B4E7127132BF600BBF5BA /* colorful_roomUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 592B4E7027132BF600BBF5BA /* colorful_roomUITests.swift */; };
 		592B4E7327132BF600BBF5BA /* colorful_roomUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 592B4E7227132BF600BBF5BA /* colorful_roomUITestsLaunchTests.swift */; };
-		592EC75C2756632C00631D09 /* TextAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 592EC75B2756632C00631D09 /* TextAlert.swift */; };
 		59752CF7286AC172001F919C /* CropperController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59752CF6286AC172001F919C /* CropperController.swift */; };
 		59752CF9286AC1A5001F919C /* RecipeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59752CF8286AC1A5001F919C /* RecipeController.swift */; };
-		59752CFB286AC272001F919C /* FiltersController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59752CFA286AC272001F919C /* FiltersController.swift */; };
 		59752CFD286AC28C001F919C /* LutsController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59752CFC286AC28C001F919C /* LutsController.swift */; };
-		59752CFF286AF4B1001F919C /* NestedObservableObject.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59752CFE286AF4B1001F919C /* NestedObservableObject.swift */; };
 		59752D01286B166F001F919C /* Recipe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59752D00286B166F001F919C /* Recipe.swift */; };
 		597CAB9F271E6B45008E9588 /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 597CAB9E271E6B45008E9588 /* StoreKit.framework */; };
 		59B31A1D271DA5B2002DADE8 /* PixelEnginePackage in Frameworks */ = {isa = PBXBuildFile; productRef = 59B31A1C271DA5B2002DADE8 /* PixelEnginePackage */; };
@@ -65,25 +63,23 @@
 		59B31A72271DA842002DADE8 /* EditMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A50271DA842002DADE8 /* EditMenuView.swift */; };
 		59B31A73271DA842002DADE8 /* Utility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A52271DA842002DADE8 /* Utility.swift */; };
 		59B31A74271DA842002DADE8 /* PhotoEditorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A53271DA842002DADE8 /* PhotoEditorController.swift */; };
-		59B31A8A271DA892002DADE8 /* RaiseButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A7A271DA892002DADE8 /* RaiseButton.swift */; };
 		59B31A8C271DA892002DADE8 /* ImageBorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A7C271DA892002DADE8 /* ImageBorder.swift */; };
 		59B31A8D271DA892002DADE8 /* ListTitle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A7D271DA892002DADE8 /* ListTitle.swift */; };
 		59B31A8E271DA892002DADE8 /* CustomCropperView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A7F271DA892002DADE8 /* CustomCropperView.swift */; };
-		59B31A8F271DA892002DADE8 /* RoadMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A80271DA892002DADE8 /* RoadMapView.swift */; };
-		59B31A90271DA892002DADE8 /* ImagePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A81271DA892002DADE8 /* ImagePicker.swift */; };
 		59B31A91271DA892002DADE8 /* PhotoEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A82271DA892002DADE8 /* PhotoEditView.swift */; };
 		59B31A92271DA892002DADE8 /* ExportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A83271DA892002DADE8 /* ExportView.swift */; };
-		59B31A94271DA892002DADE8 /* MyWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A85271DA892002DADE8 /* MyWebView.swift */; };
 		59B31A95271DA892002DADE8 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A87271DA892002DADE8 /* AppTheme.swift */; };
 		59B31A96271DA892002DADE8 /* Utils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A88271DA892002DADE8 /* Utils.swift */; };
 		59B31A97271DA892002DADE8 /* AppContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A89271DA892002DADE8 /* AppContent.swift */; };
 		59B31A98271DA892002DADF0 /* GlassHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A98271DA892002DADF1 /* GlassHelpers.swift */; };
+		A0DE698DD570381C2C6B6B05 /* EditSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 977315B468709C461F23565B /* EditSnapshot.swift */; };
 		AA00010220260206000UX001 /* HapticManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00010120260206000UX001 /* HapticManager.swift */; };
-		B99615FFF8B1F2C3A8EE01C7 /* Pods_colorful_room.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C2ED19D827B9DE0F5467A29B /* Pods_colorful_room.framework */; };
 		BB0001FA00000201000001A1 /* FavoritesManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0001FA00000101000001A1 /* FavoritesManager.swift */; };
 		BB0001FA00000201000005A5 /* BatchEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0001FA00000101000005A5 /* BatchEditView.swift */; };
 		BB0001FA00000201000006A1 /* RecentEditsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0001FA00000101000006A1 /* RecentEditsManager.swift */; };
 		BB0001FA00000201000007A1 /* RecentEditsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0001FA00000101000007A1 /* RecentEditsView.swift */; };
+		D506621100D6BD7CFDDEC26E /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 650126BDF2FBCFC891AACC46 /* Localizable.xcstrings */; };
+		FCDB4578A5E713003674BD21 /* LUTCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8B3FFDCDB82F435E5E620DF /* LUTCache.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -104,12 +100,11 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		17E3225507F432BBE67DCA2C /* Pods-colorful-room.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-colorful-room.debug.xcconfig"; path = "Target Support Files/Pods-colorful-room/Pods-colorful-room.debug.xcconfig"; sourceTree = "<group>"; };
+		394E1E8924CCC949F3DC2A1B /* ImagePipeline.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImagePipeline.swift; sourceTree = "<group>"; };
 		5909A0BC2792CADF00431609 /* RecipeUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeUtils.swift; sourceTree = "<group>"; };
 		5924F5112794062C00BE7705 /* Constants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Constants.swift; sourceTree = "<group>"; };
 		5924F514279408AE00BE7705 /* Action.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Action.swift; sourceTree = "<group>"; };
 		5924F516279408BC00BE7705 /* ExportController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportController.swift; sourceTree = "<group>"; };
-		5924F518279413EA00BE7705 /* StorageUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageUtils.swift; sourceTree = "<group>"; };
 		592B4E4D27132BF400BBF5BA /* SnapTune - Photo Editor & LUT.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "SnapTune - Photo Editor & LUT.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		592B4E5027132BF400BBF5BA /* colorful_roomApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = colorful_roomApp.swift; sourceTree = "<group>"; };
 		592B4E5227132BF400BBF5BA /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -122,12 +117,9 @@
 		592B4E6C27132BF600BBF5BA /* colorful-roomUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "colorful-roomUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		592B4E7027132BF600BBF5BA /* colorful_roomUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = colorful_roomUITests.swift; sourceTree = "<group>"; };
 		592B4E7227132BF600BBF5BA /* colorful_roomUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = colorful_roomUITestsLaunchTests.swift; sourceTree = "<group>"; };
-		592EC75B2756632C00631D09 /* TextAlert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextAlert.swift; sourceTree = "<group>"; };
 		59752CF6286AC172001F919C /* CropperController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CropperController.swift; sourceTree = "<group>"; };
 		59752CF8286AC1A5001F919C /* RecipeController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeController.swift; sourceTree = "<group>"; };
-		59752CFA286AC272001F919C /* FiltersController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FiltersController.swift; sourceTree = "<group>"; };
 		59752CFC286AC28C001F919C /* LutsController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LutsController.swift; sourceTree = "<group>"; };
-		59752CFE286AF4B1001F919C /* NestedObservableObject.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NestedObservableObject.swift; sourceTree = "<group>"; };
 		59752D00286B166F001F919C /* Recipe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recipe.swift; sourceTree = "<group>"; };
 		597CAB9E271E6B45008E9588 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 		597CABA0271E733C008E9588 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -166,26 +158,23 @@
 		59B31A50271DA842002DADE8 /* EditMenuView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = EditMenuView.swift; sourceTree = "<group>"; };
 		59B31A52271DA842002DADE8 /* Utility.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Utility.swift; sourceTree = "<group>"; };
 		59B31A53271DA842002DADE8 /* PhotoEditorController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PhotoEditorController.swift; sourceTree = "<group>"; };
-		59B31A7A271DA892002DADE8 /* RaiseButton.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RaiseButton.swift; sourceTree = "<group>"; };
 		59B31A7C271DA892002DADE8 /* ImageBorder.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ImageBorder.swift; sourceTree = "<group>"; };
 		59B31A7D271DA892002DADE8 /* ListTitle.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ListTitle.swift; sourceTree = "<group>"; };
 		59B31A7F271DA892002DADE8 /* CustomCropperView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CustomCropperView.swift; sourceTree = "<group>"; };
-		59B31A80271DA892002DADE8 /* RoadMapView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RoadMapView.swift; sourceTree = "<group>"; };
-		59B31A81271DA892002DADE8 /* ImagePicker.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ImagePicker.swift; sourceTree = "<group>"; };
 		59B31A82271DA892002DADE8 /* PhotoEditView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PhotoEditView.swift; sourceTree = "<group>"; };
 		59B31A83271DA892002DADE8 /* ExportView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ExportView.swift; sourceTree = "<group>"; };
-		59B31A85271DA892002DADE8 /* MyWebView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MyWebView.swift; sourceTree = "<group>"; };
 		59B31A87271DA892002DADE8 /* AppTheme.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 		59B31A88271DA892002DADE8 /* Utils.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Utils.swift; sourceTree = "<group>"; };
 		59B31A89271DA892002DADE8 /* AppContent.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppContent.swift; sourceTree = "<group>"; };
 		59B31A98271DA892002DADF1 /* GlassHelpers.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GlassHelpers.swift; sourceTree = "<group>"; };
-		91676B46D8DB0C5B8B5F9F42 /* Pods-colorful-room.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-colorful-room.release.xcconfig"; path = "Target Support Files/Pods-colorful-room/Pods-colorful-room.release.xcconfig"; sourceTree = "<group>"; };
+		650126BDF2FBCFC891AACC46 /* Localizable.xcstrings */ = {isa = PBXFileReference; includeInIndex = 1; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		977315B468709C461F23565B /* EditSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EditSnapshot.swift; sourceTree = "<group>"; };
 		AA00010120260206000UX001 /* HapticManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticManager.swift; sourceTree = "<group>"; };
+		B8B3FFDCDB82F435E5E620DF /* LUTCache.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LUTCache.swift; sourceTree = "<group>"; };
 		BB0001FA00000101000001A1 /* FavoritesManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesManager.swift; sourceTree = "<group>"; };
 		BB0001FA00000101000005A5 /* BatchEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchEditView.swift; sourceTree = "<group>"; };
 		BB0001FA00000101000006A1 /* RecentEditsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentEditsManager.swift; sourceTree = "<group>"; };
 		BB0001FA00000101000007A1 /* RecentEditsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentEditsView.swift; sourceTree = "<group>"; };
-		C2ED19D827B9DE0F5467A29B /* Pods_colorful_room.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_colorful_room.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -195,7 +184,7 @@
 			files = (
 				597CAB9F271E6B45008E9588 /* StoreKit.framework in Frameworks */,
 				59B31A1D271DA5B2002DADE8 /* PixelEnginePackage in Frameworks */,
-				B99615FFF8B1F2C3A8EE01C7 /* Pods_colorful_room.framework in Frameworks */,
+				39541EE4A1A576B86A8060DC /* QCropper in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -216,20 +205,10 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		38245E9209630171A8887926 /* Pods */ = {
-			isa = PBXGroup;
-			children = (
-				17E3225507F432BBE67DCA2C /* Pods-colorful-room.debug.xcconfig */,
-				91676B46D8DB0C5B8B5F9F42 /* Pods-colorful-room.release.xcconfig */,
-			);
-			path = Pods;
-			sourceTree = "<group>";
-		};
 		4517302B0078F6BA05D2ECE7 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
 				597CAB9E271E6B45008E9588 /* StoreKit.framework */,
-				C2ED19D827B9DE0F5467A29B /* Pods_colorful_room.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -250,7 +229,6 @@
 				5924F516279408BC00BE7705 /* ExportController.swift */,
 				59752CF6286AC172001F919C /* CropperController.swift */,
 				59752CF8286AC1A5001F919C /* RecipeController.swift */,
-				59752CFA286AC272001F919C /* FiltersController.swift */,
 				59752CFC286AC28C001F919C /* LutsController.swift */,
 			);
 			path = Controller;
@@ -263,7 +241,6 @@
 				592B4E6527132BF600BBF5BA /* colorful-roomTests */,
 				592B4E6F27132BF600BBF5BA /* colorful-roomUITests */,
 				592B4E4E27132BF400BBF5BA /* Products */,
-				38245E9209630171A8887926 /* Pods */,
 				4517302B0078F6BA05D2ECE7 /* Frameworks */,
 			);
 			sourceTree = "<group>";
@@ -281,7 +258,6 @@
 		592B4E4F27132BF400BBF5BA /* colorful-room */ = {
 			isa = PBXGroup;
 			children = (
-				592EC75A2756631900631D09 /* TextAlert */,
 				597CABA0271E733C008E9588 /* Info.plist */,
 				59B31A79271DA892002DADE8 /* UI */,
 				59B31A86271DA892002DADE8 /* Utility */,
@@ -294,6 +270,7 @@
 				592B4E5427132BF500BBF5BA /* Assets.xcassets */,
 				592B4E5927132BF500BBF5BA /* Persistence.swift */,
 				592B4E5B27132BF500BBF5BA /* colorful_room.xcdatamodeld */,
+				650126BDF2FBCFC891AACC46 /* Localizable.xcstrings */,
 			);
 			path = "colorful-room";
 			sourceTree = "<group>";
@@ -321,14 +298,6 @@
 				592B4E7227132BF600BBF5BA /* colorful_roomUITestsLaunchTests.swift */,
 			);
 			path = "colorful-roomUITests";
-			sourceTree = "<group>";
-		};
-		592EC75A2756631900631D09 /* TextAlert */ = {
-			isa = PBXGroup;
-			children = (
-				592EC75B2756632C00631D09 /* TextAlert.swift */,
-			);
-			path = TextAlert;
 			sourceTree = "<group>";
 		};
 		59B31A1E271DA837002DADE8 /* model */ = {
@@ -432,7 +401,6 @@
 		59B31A79271DA892002DADE8 /* UI */ = {
 			isa = PBXGroup;
 			children = (
-				59B31A7A271DA892002DADE8 /* RaiseButton.swift */,
 				59B31A7C271DA892002DADE8 /* ImageBorder.swift */,
 				59B31A7D271DA892002DADE8 /* ListTitle.swift */,
 			);
@@ -443,11 +411,8 @@
 			isa = PBXGroup;
 			children = (
 				59B31A7F271DA892002DADE8 /* CustomCropperView.swift */,
-				59B31A80271DA892002DADE8 /* RoadMapView.swift */,
-				59B31A81271DA892002DADE8 /* ImagePicker.swift */,
 				59B31A82271DA892002DADE8 /* PhotoEditView.swift */,
 				59B31A83271DA892002DADE8 /* ExportView.swift */,
-				59B31A85271DA892002DADE8 /* MyWebView.swift */,
 				BB0001FA00000101000005A5 /* BatchEditView.swift */,
 				BB0001FA00000101000007A1 /* RecentEditsView.swift */,
 			);
@@ -463,11 +428,12 @@
 				59B31A88271DA892002DADE8 /* Utils.swift */,
 				59B31A89271DA892002DADE8 /* AppContent.swift */,
 				5924F5112794062C00BE7705 /* Constants.swift */,
-				5924F518279413EA00BE7705 /* StorageUtils.swift */,
-				59752CFE286AF4B1001F919C /* NestedObservableObject.swift */,
 				AA00010120260206000UX001 /* HapticManager.swift */,
 				BB0001FA00000101000001A1 /* FavoritesManager.swift */,
 				BB0001FA00000101000006A1 /* RecentEditsManager.swift */,
+				977315B468709C461F23565B /* EditSnapshot.swift */,
+				B8B3FFDCDB82F435E5E620DF /* LUTCache.swift */,
+				394E1E8924CCC949F3DC2A1B /* ImagePipeline.swift */,
 			);
 			path = Utility;
 			sourceTree = "<group>";
@@ -479,11 +445,9 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 592B4E7627132BF600BBF5BA /* Build configuration list for PBXNativeTarget "colorful-room" */;
 			buildPhases = (
-				45D2DD58B971D5CE42F0B337 /* [CP] Check Pods Manifest.lock */,
 				592B4E4927132BF400BBF5BA /* Sources */,
 				592B4E4A27132BF400BBF5BA /* Frameworks */,
 				592B4E4B27132BF400BBF5BA /* Resources */,
-				831348EFA81D471392C008F6 /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
@@ -492,6 +456,7 @@
 			name = "colorful-room";
 			packageProductDependencies = (
 				59B31A1C271DA5B2002DADE8 /* PixelEnginePackage */,
+				D358BA5AF19F766237E2CF44 /* QCropper */,
 			);
 			productName = "colorful-room";
 			productReference = 592B4E4D27132BF400BBF5BA /* SnapTune - Photo Editor & LUT.app */;
@@ -567,6 +532,7 @@
 			mainGroup = 592B4E4427132BF400BBF5BA;
 			packageReferences = (
 				59B31A1B271DA5B2002DADE8 /* XCRemoteSwiftPackageReference "PixelEnginePackage" */,
+				0725655B65D222DFDB599909 /* XCLocalSwiftPackageReference "QCropper" */,
 			);
 			productRefGroup = 592B4E4E27132BF400BBF5BA /* Products */;
 			projectDirPath = "";
@@ -586,6 +552,7 @@
 			files = (
 				592B4E5827132BF500BBF5BA /* Preview Assets.xcassets in Resources */,
 				592B4E5527132BF500BBF5BA /* Assets.xcassets in Resources */,
+				D506621100D6BD7CFDDEC26E /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -605,58 +572,13 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
-/* Begin PBXShellScriptBuildPhase section */
-		45D2DD58B971D5CE42F0B337 /* [CP] Check Pods Manifest.lock */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
-			);
-			name = "[CP] Check Pods Manifest.lock";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-colorful-room-checkManifestLockResult.txt",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
-		};
-		831348EFA81D471392C008F6 /* [CP] Embed Pods Frameworks */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-colorful-room/Pods-colorful-room-frameworks-${CONFIGURATION}-input-files.xcfilelist",
-			);
-			name = "[CP] Embed Pods Frameworks";
-			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-colorful-room/Pods-colorful-room-frameworks-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-colorful-room/Pods-colorful-room-frameworks.sh\"\n";
-			showEnvVarsInLog = 0;
-		};
-/* End PBXShellScriptBuildPhase section */
-
 /* Begin PBXSourcesBuildPhase section */
 		592B4E4927132BF400BBF5BA /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				59B31A6B271DA842002DADE8 /* TemperatureControl.swift in Sources */,
-				59B31A94271DA892002DADE8 /* MyWebView.swift in Sources */,
-				59752CFF286AF4B1001F919C /* NestedObservableObject.swift in Sources */,
 				592B4E5D27132BF500BBF5BA /* colorful_room.xcdatamodeld in Sources */,
-				592EC75C2756632C00631D09 /* TextAlert.swift in Sources */,
 				59752D01286B166F001F919C /* Recipe.swift in Sources */,
 				59B31A66271DA842002DADE8 /* VignetteControl.swift in Sources */,
 				5924F517279408BC00BE7705 /* ExportController.swift in Sources */,
@@ -681,7 +603,6 @@
 				59752CF9286AC1A5001F919C /* RecipeController.swift in Sources */,
 				59B31A73271DA842002DADE8 /* Utility.swift in Sources */,
 				59B31A8E271DA892002DADE8 /* CustomCropperView.swift in Sources */,
-				59B31A8A271DA892002DADE8 /* RaiseButton.swift in Sources */,
 				59B31A57271DA842002DADE8 /* ImagePreviewView.swift in Sources */,
 				592B4E5A27132BF500BBF5BA /* Persistence.swift in Sources */,
 				59B31A2A271DA837002DADE8 /* ImageSaver.swift in Sources */,
@@ -689,8 +610,6 @@
 				59B31A5B271DA842002DADE8 /* RecipeButton.swift in Sources */,
 				59B31A70271DA842002DADE8 /* ColorControl.swift in Sources */,
 				59B31A96271DA892002DADE8 /* Utils.swift in Sources */,
-				59B31A90271DA892002DADE8 /* ImagePicker.swift in Sources */,
-				5924F519279413EA00BE7705 /* StorageUtils.swift in Sources */,
 				59B31A69271DA842002DADE8 /* HLSControl.swift in Sources */,
 				59B31A72271DA842002DADE8 /* EditMenuView.swift in Sources */,
 				59B31A95271DA892002DADE8 /* AppTheme.swift in Sources */,
@@ -700,14 +619,12 @@
 				59B31A61271DA842002DADE8 /* SharpenControl.swift in Sources */,
 				59B31A68271DA842002DADE8 /* ColorSelectButton.swift in Sources */,
 				59B31A6E271DA842002DADE8 /* FadeControl.swift in Sources */,
-				59752CFB286AC272001F919C /* FiltersController.swift in Sources */,
 				592B4E5327132BF400BBF5BA /* ContentView.swift in Sources */,
 				59B31A5A271DA842002DADE8 /* IconButton.swift in Sources */,
 				59B31A63271DA842002DADE8 /* ColorCubeControl.swift in Sources */,
 				59B31A97271DA892002DADE8 /* AppContent.swift in Sources */,
 				59B31A64271DA842002DADE8 /* HighlightsControl.swift in Sources */,
 				59B31A74271DA842002DADE8 /* PhotoEditorController.swift in Sources */,
-				59B31A8F271DA892002DADE8 /* RoadMapView.swift in Sources */,
 				59B31A6F271DA842002DADE8 /* WhiteBalanceControl.swift in Sources */,
 				59B31A65271DA842002DADE8 /* ClarityControl.swift in Sources */,
 				59B31A56271DA842002DADE8 /* FilterModel.swift in Sources */,
@@ -721,6 +638,9 @@
 				BB0001FA00000201000005A5 /* BatchEditView.swift in Sources */,
 				BB0001FA00000201000006A1 /* RecentEditsManager.swift in Sources */,
 				BB0001FA00000201000007A1 /* RecentEditsView.swift in Sources */,
+				A0DE698DD570381C2C6B6B05 /* EditSnapshot.swift in Sources */,
+				FCDB4578A5E713003674BD21 /* LUTCache.swift in Sources */,
+				16A88D2C88ED91070A1A6FC9 /* ImagePipeline.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -875,7 +795,6 @@
 		};
 		592B4E7727132BF600BBF5BA /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 17E3225507F432BBE67DCA2C /* Pods-colorful-room.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -905,6 +824,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.khanhuitse05.snaptune;
 				PRODUCT_MODULE_NAME = colorful_room;
@@ -918,7 +838,6 @@
 		};
 		592B4E7827132BF600BBF5BA /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 91676B46D8DB0C5B8B5F9F42 /* Pods-colorful-room.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -948,6 +867,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.khanhuitse05.snaptune;
 				PRODUCT_MODULE_NAME = colorful_room;
@@ -974,8 +894,8 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.marustudio.colorful-roomTests";
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.khanhuitse05.snaptune.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
@@ -999,8 +919,8 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.marustudio.colorful-roomTests";
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.khanhuitse05.snaptune.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
@@ -1022,8 +942,8 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.marustudio.colorful-roomUITests";
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.khanhuitse05.snaptune.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
@@ -1045,8 +965,8 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.marustudio.colorful-roomUITests";
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.khanhuitse05.snaptune.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
@@ -1096,6 +1016,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		0725655B65D222DFDB599909 /* XCLocalSwiftPackageReference "QCropper" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/QCropper;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		59B31A1B271DA5B2002DADE8 /* XCRemoteSwiftPackageReference "PixelEnginePackage" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -1112,6 +1039,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 59B31A1B271DA5B2002DADE8 /* XCRemoteSwiftPackageReference "PixelEnginePackage" */;
 			productName = PixelEnginePackage;
+		};
+		D358BA5AF19F766237E2CF44 /* QCropper */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0725655B65D222DFDB599909 /* XCLocalSwiftPackageReference "QCropper" */;
+			productName = QCropper;
 		};
 /* End XCSwiftPackageProductDependency section */
 

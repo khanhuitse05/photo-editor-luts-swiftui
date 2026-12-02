@@ -7,19 +7,15 @@
 //
 
 import SwiftUI
-import UIKit
-import PixelEnginePackage
+import PhotosUI
 
 struct ContentView: View {
 
-    @State private var showSheet = false
-
+    @State private var showPicker = false
+    @State private var pickerItem: PhotosPickerItem?
+    @State private var isLoadingPhoto = false
+    @State private var loadError: String?
     @State private var showImageEdit = false
-    // for pick view
-    @State private var pickImage: UIImage?
-    // for edit view
-    @State private var inputImage: UIImage?
-    @State private var selectedRecentEntry: RecentEditEntry?
 
 
     var body: some View {
@@ -45,14 +41,26 @@ struct ContentView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $showImageEdit) {
-                PhotoEditView(
-                    image: inputImage,
-                    recentEditEntry: selectedRecentEntry
-                )
+                PhotoEditView()
             }
         }
-        .sheet(isPresented: $showSheet, onDismiss: loadImage) {
-            ImagePicker(image: self.$pickImage)
+        .photosPicker(isPresented: $showPicker, selection: $pickerItem, matching: .images, preferredItemEncoding: .current)
+        .onChange(of: pickerItem) { _, item in
+            guard let item else { return }
+            pickerItem = nil
+            Task { await openPhoto(item) }
+        }
+        .overlay {
+            if isLoadingPhoto {
+                ProgressView("Loading photo…")
+                    .padding(24)
+                    .glassEffect(.regular, in: .rect(cornerRadius: DesignTokens.cornerRadiusLarge))
+            }
+        }
+        .alert("Couldn't Open Photo", isPresented: Binding(get: { loadError != nil }, set: { if !$0 { loadError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(loadError ?? "")
         }
 
     }
@@ -113,10 +121,7 @@ struct ContentView: View {
                 Spacer().frame(height: 0)
 
                 Button {
-                    selectedRecentEntry = nil
-                    showSheet = true
-                    showImageEdit = false
-                    inputImage = nil
+                    showPicker = true
                 } label: {
                     Label("Choose Your Picture", systemImage: "photo.badge.plus")
                         .font(.headline)
@@ -145,13 +150,7 @@ struct ContentView: View {
                 // Continue Editing button
                 if RecentEditsManager.shared.hasRecent {
                     Button {
-                        if let mostRecent = RecentEditsManager.shared.entries.first,
-                           let continueImage = RecentEditsManager.shared.loadImage(for: mostRecent) {
-                            selectedRecentEntry = mostRecent
-                            PECtl.shared.setImage(image: continueImage)
-                            inputImage = continueImage
-                            showImageEdit = true
-                        }
+                        Task { await continueMostRecent() }
                     } label: {
                         Label("Continue Editing", systemImage: "arrow.clockwise")
                             .font(.subheadline)
@@ -168,14 +167,32 @@ struct ContentView: View {
         }
     }
 
-    func loadImage() {
-        guard let pick = self.pickImage else {
+    private func openPhoto(_ item: PhotosPickerItem) async {
+        isLoadingPhoto = true
+        defer { isLoadingPhoto = false }
+        do {
+            guard let photo = try await PhotoImporter.load(item) else {
+                loadError = String(localized: "This photo format isn't supported.")
+                return
+            }
+            PECtl.shared.setImage(image: photo.image, metadata: photo.metadata)
+            showImageEdit = true
+        } catch {
+            loadError = error.localizedDescription
+        }
+    }
+
+    private func continueMostRecent() async {
+        guard let entry = RecentEditsManager.shared.entries.first else { return }
+        isLoadingPhoto = true
+        defer { isLoadingPhoto = false }
+        guard let photo = await RecentEditsManager.shared.loadImage(for: entry) else {
+            RecentEditsManager.shared.deleteEntry(entry)
+            loadError = String(localized: "The original photo for this edit is no longer available.")
             return
         }
-        selectedRecentEntry = nil
-        PECtl.shared.setImage(image: pick)
-        self.inputImage = pick
-        self.showImageEdit = true
+        showImageEdit = true
+        await PECtl.shared.restore(entry, photo: photo)
     }
 }
 

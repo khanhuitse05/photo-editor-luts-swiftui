@@ -18,17 +18,6 @@ let sharedContext: CIContext = {
 }()
 
 
-func resizedImage(at image: CIImage, scale: CGFloat, aspectRatio: CGFloat) -> CIImage? {
-    
-    let filter = CIFilter(name: "CILanczosScaleTransform")
-    filter?.setValue(image, forKey: kCIInputImageKey)
-    filter?.setValue(scale, forKey: kCIInputScaleKey)
-    filter?.setValue(aspectRatio, forKey: kCIInputAspectRatioKey)
-    
-    return filter?.outputImage
-}
-
-
 func convertUItoCI(from: UIImage) -> CIImage {
     let ciImage: CIImage
     if let ci = from.ciImage {
