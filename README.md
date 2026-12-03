@@ -9,6 +9,9 @@ A SwiftUI photo editor for iOS with one-tap LUT looks, pro adjustments, recipes 
 ## Features
 
 - **LUT looks** — Basic, Cinematic, Film and Selfie collections; tap again to adjust intensity; favorites.
+- **My LUTs** — import your own `.cube` 3D LUTs (from the LUT strip, or open them from Files / AirDrop / Mail);
+  rename, delete and favorite them.
+- **Copy / paste edits** — copy a photo's look and paste it onto another, or use it in Batch Edit.
 - **Adjustments** — Brightness, Contrast, Saturation, White Balance, Tone, HSL, Fade, Highlights, Shadows,
   Sharpen, Vignette, Blur, Clarity.
 - **Crop & straighten** — via the vendored [QCropper](Packages/QCropper).
@@ -45,6 +48,8 @@ xcodebuild test -project colorful-room.xcodeproj -scheme colorful-room \
 | Editor state, undo/redo, background preview rendering | `colorful-room/photoEditor/Controller/PhotoEditorController.swift` (`PECtl`) |
 | Codable edit model shared by recipes, recent edits and batch | `colorful-room/Utility/EditSnapshot.swift` |
 | LUT catalog, cube cache, thumbnail rendering | `colorful-room/Utility/LUTCache.swift` |
+| `.cube` parser, imported LUTs ("My LUTs") | `colorful-room/Utility/CubeLUT.swift`, `colorful-room/Utility/CustomLUTLibrary.swift` |
+| Copy / paste edits | `colorful-room/Utility/EditClipboard.swift` |
 | Off-main-thread decode / crop / render / encode (with metadata) | `colorful-room/Utility/ImagePipeline.swift` |
 | Export options and saving | `colorful-room/photoEditor/Controller/ExportController.swift` |
 

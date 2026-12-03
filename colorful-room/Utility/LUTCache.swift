@@ -66,12 +66,19 @@ final class LUTCache: @unchecked Sendable {
 
     /// Returns the cube for `identifier`, building and caching it on first use. Safe from any thread.
     func cube(identifier: String) -> FilterColorCube? {
-        guard !identifier.isEmpty, let info = LUTCatalog.infoByIdentifier[identifier] else { return nil }
+        guard !identifier.isEmpty else { return nil }
 
         if let cached = lock.withLock({ touch(identifier) }) {
             return cached
         }
-        guard let built = info.getFilter() else { return nil }
+        let built: FilterColorCube?
+        if let info = LUTCatalog.infoByIdentifier[identifier] {
+            built = info.getFilter()
+        } else {
+            // An imported "My LUTs" cube (nil if it has been deleted).
+            built = CustomLUTStore.shared.makeCube(identifier: identifier)
+        }
+        guard let built else { return nil }
         lock.withLock {
             cubes[identifier] = built
             recency.removeAll { $0 == identifier }
@@ -81,6 +88,14 @@ final class LUTCache: @unchecked Sendable {
             }
         }
         return built
+    }
+
+    /// Drops a cached cube, e.g. after an imported LUT is renamed or deleted.
+    func evict(identifier: String) {
+        lock.withLock {
+            cubes.removeValue(forKey: identifier)
+            recency.removeAll { $0 == identifier }
+        }
     }
 
     private func touch(_ identifier: String) -> FilterColorCube? {
@@ -111,12 +126,14 @@ enum LUTThumbnailRenderer {
         func get(_ index: Int) -> LUTPreview? { lock.withLock { items[index] } }
     }
 
-    /// Renders every LUT in the catalog over `source` (already thumbnail-sized), in parallel.
+    /// Renders every LUT of `collections` (collection identifier → cubes) over `source`
+    /// (already thumbnail-sized), in parallel.
     /// Runs off the main thread; cubes are built transiently and released immediately.
-    static func renderAll(source: CIImage) -> [String: [LUTPreview]] {
-        let all = LUTCatalog.collections.flatMap { collection in
-            collection.cubes.map { (collection.identifier, $0) }
+    static func renderAll(source: CIImage, collections: [(String, [FilterColorCubeInfo])]) -> [String: [LUTPreview]] {
+        let all = collections.flatMap { collection in
+            collection.1.map { (collection.0, $0) }
         }
+        guard !all.isEmpty else { return [:] }
         let results = ResultsBox(count: all.count)
 
         DispatchQueue.concurrentPerform(iterations: all.count) { index in

@@ -16,10 +16,22 @@ final class Data {
 
     static let shared = Data()
 
-    let collections: [Collection]
+    static let myLUTsIdentifier = "MyLUTs"
+
+    /// The user's imported `.cube` LUTs; kept in sync by `CustomLUTLibrary`.
+    let myLUTs: Collection
+    let builtIn: [Collection]
+
+    /// "My LUTs" first, then the bundled collections.
+    var collections: [Collection] { [myLUTs] + builtIn }
 
     private init() {
-        collections = LUTCatalog.collections.map(Collection.init(info:))
+        myLUTs = Collection(
+            name: String(localized: "My LUTs"),
+            identifier: Self.myLUTsIdentifier,
+            cubeInfos: CustomLUTLibrary.shared.cubeInfos
+        )
+        builtIn = LUTCatalog.collections.map(Collection.init(info:))
     }
 
     /// Looks up a LUT by identifier (cached; safe to call repeatedly).

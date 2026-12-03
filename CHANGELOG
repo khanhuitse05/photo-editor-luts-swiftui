@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+### Added
+- Import your own `.cube` 3D LUTs into a new "My LUTs" collection: from the Import tile in the LUT strip, or by
+  opening a `.cube` file from Files, AirDrop or Mail. Rename, delete and favorite them; malformed, 1D or oversized
+  (> 128³) LUTs are rejected with a clear message. `DOMAIN_MIN` / `DOMAIN_MAX` are supported.
+- Copy / paste edits: copy a photo's adjustments and LUT from the editor toolbar and paste them onto another photo
+  (undoable). Batch Edit can apply the copied edits instead of the current ones.
+
 ### Fixed
 - Cancelling the photo picker no longer re-opens the previous photo and wipes its edits.
 - The LUT strip now highlights the applied LUT after undo/redo, crop, recipes and "Continue Editing".

@@ -37,6 +37,25 @@ struct PhotoEditView: View {
 
                 if shared.previewImage != nil {
                     ToolbarItemGroup(placement: .topBarTrailing) {
+                        Menu {
+                            Button {
+                                shared.copyEdits()
+                            } label: {
+                                Label("Copy Edits", systemImage: "doc.on.doc")
+                            }
+                            .disabled(shared.currentSnapshot == nil)
+
+                            Button {
+                                shared.pasteEdits()
+                            } label: {
+                                Label("Paste Edits", systemImage: "doc.on.clipboard")
+                            }
+                            .disabled(!EditClipboard.shared.hasEdits || shared.isPreparing)
+                        } label: {
+                            Label("Copy & Paste Edits", systemImage: "doc.on.clipboard")
+                        }
+                        .accessibilityHint("Copy this photo's edits or paste edits copied from another photo")
+
                         Button {
                             HapticManager.impact(.light)
                             showHistory = true

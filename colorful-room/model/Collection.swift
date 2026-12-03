@@ -17,13 +17,19 @@ public final class Collection {
 
     public let name: String
     public let identifier: String
-    let cubeInfos: [FilterColorCubeInfo]
+    var cubeInfos: [FilterColorCubeInfo]
     var cubePreviews: [LUTPreview] = []
 
     init(info: LUTCollectionInfo) {
         self.name = info.name
         self.identifier = info.identifier
         self.cubeInfos = info.cubes
+    }
+
+    init(name: String, identifier: String, cubeInfos: [FilterColorCubeInfo]) {
+        self.name = name
+        self.identifier = identifier
+        self.cubeInfos = cubeInfos
     }
 }
 
@@ -38,8 +44,12 @@ public struct FilterColorCubeInfo: Equatable, Sendable {
         self.lutImage = lutImage
     }
 
-    /// Builds the 64³ color cube from the bundled LUT image. Expensive (~4 MB): prefer `LUTCache`.
+    /// Builds the color cube from the bundled LUT image (64³) or, for "My LUTs", from the imported
+    /// `.cube` file. Expensive (~4 MB): prefer `LUTCache`.
     func getFilter() -> FilterColorCube? {
+        if CustomLUTEntry.id(from: identifier) != nil {
+            return CustomLUTStore.shared.makeCube(identifier: identifier)
+        }
         guard let image = UIImage(named: lutImage) else {
             return nil
         }

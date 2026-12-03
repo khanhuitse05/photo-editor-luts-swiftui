@@ -199,7 +199,10 @@ final class colorful_roomTests: XCTestCase {
             XCTAssertNotNil(UIImage(named: info.lutImage), "Missing LUT asset \(info.lutImage)")
         }
         let thumb = CIImage(cgImage: try XCTUnwrap(solidImage(.orange, size: CGSize(width: 64, height: 64)).cgImage))
-        let previews = LUTThumbnailRenderer.renderAll(source: thumb)
+        let previews = LUTThumbnailRenderer.renderAll(
+            source: thumb,
+            collections: LUTCatalog.collections.map { ($0.identifier, $0.cubes) }
+        )
         let total = previews.values.reduce(0) { $0 + $1.count }
         XCTAssertEqual(total, LUTCatalog.infoByIdentifier.count)
     }

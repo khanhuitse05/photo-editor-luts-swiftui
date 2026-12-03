@@ -8,6 +8,7 @@
 
 import SwiftUI
 import PixelEnginePackage
+import UniformTypeIdentifiers
 
 struct LutMenuUI: View {
     
@@ -19,6 +20,10 @@ struct LutMenuUI: View {
     @State private var programmaticScrollTask: Task<Void, Never>? = nil
     @State private var sectionMinX: [String: CGFloat] = [:]
     @State private var isScrolledToEnd: Bool = false
+    @State private var showLUTImporter = false
+    @State private var renamingLUT: LUTPreview? = nil
+    @State private var renameText = ""
+    @State private var deletingLUT: LUTPreview? = nil
 
     private struct ScrollRequest: Equatable {
         let targetID: String
@@ -26,6 +31,7 @@ struct LutMenuUI: View {
     }
 
     private var favManager: FavoritesManager { FavoritesManager.shared }
+    private var library: CustomLUTLibrary { CustomLUTLibrary.shared }
     
     /// Gather all cube previews from all collections that match the given identifiers.
     /// Favorites in catalog order (a Set has no stable order, which made the row shuffle).
@@ -69,12 +75,17 @@ struct LutMenuUI: View {
                                         updateSectionMinX(key: "", minX: minX)
                                     }
 
+                                ImportLUTButton(isImporting: library.isImporting) {
+                                    HapticManager.selection()
+                                    showLUTImporter = true
+                                }
+
                                 // Favorites section
                                 if !favoriteCubes.isEmpty {
                                     HStack(spacing: 12) {
                                         lutDivider
                                         ForEach(favoriteCubes) { cube in
-                                            LUTButton(cube: cube)
+                                            lutButton(cube)
                                         }
                                     }
                                     .id("favorites")
@@ -91,9 +102,10 @@ struct LutMenuUI: View {
                                         HStack(spacing: 12) {
                                             lutDivider
                                             ForEach(collection.cubePreviews) { cube in
-                                                LUTButton(cube: cube)
+                                                lutButton(cube)
                                             }
                                         }
+                                        .id(collection.identifier)
                                         .onGeometryChange(for: CGFloat.self) { proxy in
                                             proxy.frame(in: .named("lutScroll")).minX
                                         } action: { minX in
@@ -144,7 +156,9 @@ struct LutMenuUI: View {
                             }
                             //
                             ForEach(shared.lutsCtrl.collections, id: \.identifier) { collection in
-                                collectionButtonView(key: collection.identifier, name: collection.name)
+                                if !collection.cubeInfos.isEmpty {
+                                    collectionButtonView(key: collection.identifier, name: collection.name)
+                                }
                             }
                             Spacer().frame(width: 4)
                         }
@@ -161,6 +175,65 @@ struct LutMenuUI: View {
                 LutMenuUIEdit()
             }
         }
+        .fileImporter(
+            isPresented: $showLUTImporter,
+            allowedContentTypes: UTType.cubeLUTTypes,
+            allowsMultipleSelection: true
+        ) { result in
+            guard case .success(let urls) = result else { return }
+            Task { await importLUTs(urls) }
+        }
+        .alert("Rename LUT", isPresented: Binding(get: { renamingLUT != nil }, set: { if !$0 { renamingLUT = nil } })) {
+            TextField("Name", text: $renameText)
+            Button("Cancel", role: .cancel) {}
+            Button("Save") {
+                if let cube = renamingLUT {
+                    library.rename(cube.identifier, to: renameText)
+                }
+            }
+        }
+        .confirmationDialog(
+            "Delete \"\(deletingLUT?.name ?? "")\"?",
+            isPresented: Binding(get: { deletingLUT != nil }, set: { if !$0 { deletingLUT = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("Delete LUT", role: .destructive) {
+                if let cube = deletingLUT {
+                    library.delete(cube.identifier)
+                }
+            }
+        } message: {
+            Text("The LUT is removed from My LUTs. Photos you already saved aren't affected.")
+        }
+    }
+
+    @ViewBuilder
+    private func lutButton(_ cube: LUTPreview) -> some View {
+        if library.isCustom(cube.identifier) {
+            LUTButton(
+                cube: cube,
+                onRename: {
+                    renameText = cube.name
+                    renamingLUT = cube
+                },
+                onDelete: { deletingLUT = cube }
+            )
+        } else {
+            LUTButton(cube: cube)
+        }
+    }
+
+    /// Imports the picked files, then applies the first new LUT so the user sees it straight away.
+    private func importLUTs(_ urls: [URL]) async {
+        let imported = await library.importFiles(urls)
+        guard let first = imported.first,
+              let filter = LUTCache.shared.cube(identifier: first.identifier) else { return }
+        shared.didReceive(action: PECtlAction.applyFilter({ $0.colorCube = filter }))
+        // Thumbnails render in the background: wait briefly so there is a section to scroll to.
+        for _ in 0..<40 where !Data.shared.myLUTs.cubePreviews.contains(where: { $0.identifier == first.identifier }) {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        jumpToCategory(Data.myLUTsIdentifier)
     }
 
     private var lutDivider: some View {
@@ -201,21 +274,25 @@ struct LutMenuUI: View {
         }
     }
     
+    private func jumpToCategory(_ key: String) {
+        programmaticScrollTask?.cancel()
+        isProgrammaticScroll = true
+        selectedCategory = key
+        let targetID = key.isEmpty ? "neutral" : key
+        scrollRequest = ScrollRequest(targetID: targetID, nonce: (scrollRequest?.nonce ?? 0) + 1)
+        programmaticScrollTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            if !Task.isCancelled {
+                isProgrammaticScroll = false
+            }
+        }
+    }
+
     @ViewBuilder
     func collectionButtonView(key: String, name: String) -> some View {
         Button(action:{
             HapticManager.selection()
-            programmaticScrollTask?.cancel()
-            isProgrammaticScroll = true
-            selectedCategory = key
-            let targetID = key.isEmpty ? "neutral" : key
-            scrollRequest = ScrollRequest(targetID: targetID, nonce: (scrollRequest?.nonce ?? 0) + 1)
-            programmaticScrollTask = Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 600_000_000)
-                if !Task.isCancelled {
-                    isProgrammaticScroll = false
-                }
-            }
+            jumpToCategory(key)
         }){
             CollectionButton(name: name, isSelected: selectedCategory == key)
         }

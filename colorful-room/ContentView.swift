@@ -62,7 +62,32 @@ struct ContentView: View {
         } message: {
             Text(loadError ?? "")
         }
+        // `.cube` files opened from Files, AirDrop or Mail go to My LUTs.
+        .onOpenURL { url in
+            guard url.pathExtension.lowercased() == "cube" else { return }
+            Task { await importOpenedLUT(url) }
+        }
+        .alert(
+            lutLibrary.report?.title ?? "",
+            isPresented: Binding(get: { lutLibrary.report != nil }, set: { if !$0 { lutLibrary.report = nil } }),
+            presenting: lutLibrary.report
+        ) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { report in
+            Text(report.message)
+        }
 
+    }
+
+    private var lutLibrary: CustomLUTLibrary { CustomLUTLibrary.shared }
+
+    private func importOpenedLUT(_ url: URL) async {
+        await lutLibrary.importFiles([url], announceSuccess: true)
+        // Files handed over by other apps are copied into Documents/Inbox: we keep our own copy.
+        let inbox = URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory)
+        if url.standardizedFileURL.path.hasPrefix(inbox.standardizedFileURL.path) {
+            try? FileManager.default.removeItem(at: url)
+        }
     }
 
     private var introContent: some View {

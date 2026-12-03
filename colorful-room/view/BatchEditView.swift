@@ -99,11 +99,18 @@ struct BatchEditView: View {
     @State private var selectedItems: [PhotosPickerItem] = []
     @State private var thumbnails: [UIImage] = []
     @State private var format: ExportFormat = .jpeg
+    @State private var editsSource: EditsSource = .current
+    @State private var copiedSnapshot: EditSnapshot?
+
+    enum EditsSource: Hashable {
+        case current, copied
+    }
 
     private var snapshot: EditSnapshot? {
-        guard let filters = shared.editState?.currentEdit.filters else { return nil }
-        let snapshot = EditSnapshot(filters: filters)
-        return snapshot.isIdentity ? nil : snapshot
+        switch editsSource {
+        case .current: return shared.currentSnapshot
+        case .copied: return copiedSnapshot.flatMap { $0.isIdentity ? nil : $0 }
+        }
     }
 
     var body: some View {
@@ -127,9 +134,29 @@ struct BatchEditView: View {
             }
         }
         .interactiveDismissDisabled(isProcessing)
+        .onAppear {
+            if EditClipboard.shared.hasEdits {
+                copiedSnapshot = EditClipboard.shared.snapshotToPaste()
+            }
+            // Nothing edited here but edits were copied: use those.
+            if shared.currentSnapshot == nil, copiedSnapshot != nil {
+                editsSource = .copied
+            }
+        }
         .onChange(of: selectedItems) { _, items in
             Task { await loadThumbnails(items) }
         }
+    }
+
+    private var headerText: String {
+        if snapshot != nil {
+            return editsSource == .copied
+                ? String(localized: "Apply your copied edits to multiple photos at once. Crops aren't applied.")
+                : String(localized: "Apply your current edits to multiple photos at once. Crops aren't applied.")
+        }
+        return editsSource == .copied
+            ? String(localized: "The copied edits don't change anything. Copy edits from an edited photo first.")
+            : String(localized: "No edits to apply yet. Adjust this photo or copy edits first, then come back.")
     }
 
     private var isProcessing: Bool {
@@ -145,12 +172,19 @@ struct BatchEditView: View {
             Image(systemName: snapshot == nil ? "exclamationmark.triangle" : "sparkles.rectangle.stack")
                 .font(.largeTitle)
                 .foregroundStyle(snapshot == nil ? Color.orange : Color.accentColor)
-            Text(snapshot == nil
-                 ? "No edits to apply yet. Adjust this photo first, then come back."
-                 : "Apply your current edits to multiple photos at once. Crops aren't applied.")
+            Text(headerText)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+
+            if copiedSnapshot != nil, controller.state == .idle {
+                Picker("Edits to apply", selection: $editsSource) {
+                    Text("Current Edits").tag(EditsSource.current)
+                    Text("Copied Edits").tag(EditsSource.copied)
+                }
+                .pickerStyle(.segmented)
+                .padding(.top, 4)
+            }
         }
         .padding(.top, 8)
     }

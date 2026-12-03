@@ -12,6 +12,9 @@ import PixelEnginePackage
 struct LUTButton: View {
     
     var cube: LUTPreview
+    /// Set for imported LUTs ("My LUTs"), which can be renamed and deleted.
+    var onRename: (() -> Void)? = nil
+    var onDelete: (() -> Void)? = nil
     
     @Environment(PECtl.self) var shared: PECtl
     
@@ -61,6 +64,16 @@ struct LUTButton: View {
                     isFav ? "Remove from Favorites" : "Add to Favorites",
                     systemImage: isFav ? "heart.slash" : "heart"
                 )
+            }
+            if let onRename {
+                Button(action: onRename) {
+                    Label("Rename", systemImage: "pencil")
+                }
+            }
+            if let onDelete {
+                Button(role: .destructive, action: onDelete) {
+                    Label("Delete", systemImage: "trash")
+                }
             }
         }
         .accessibilityLabel("\(cube.name) filter")
@@ -115,6 +128,42 @@ struct NeutralButton: View {
     }
 }
 
+
+/// Opens the file importer for `.cube` LUTs. Sits at the start of the LUT strip.
+struct ImportLUTButton: View {
+
+    var isImporting: Bool
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 0) {
+                ZStack {
+                    Rectangle()
+                        .fill(Color(uiColor: .tertiarySystemFill))
+                    if isImporting {
+                        ProgressView()
+                    } else {
+                        Image(systemName: "plus")
+                            .font(.system(size: 22, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .frame(width: DesignTokens.lutThumbnailSize, height: DesignTokens.lutThumbnailSize)
+
+                Text("Import")
+                    .font(.caption)
+                    .frame(width: DesignTokens.lutThumbnailSize, height: 24)
+                    .foregroundStyle(.primary)
+                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: DesignTokens.cornerRadiusSmall))
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(isImporting)
+        .accessibilityLabel("Import LUT")
+        .accessibilityHint("Adds your own .cube LUT files to My LUTs")
+    }
+}
 
 struct LutLoadingButton: View {
     

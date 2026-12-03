@@ -20,6 +20,7 @@
 		592B4E5A27132BF500BBF5BA /* Persistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 592B4E5927132BF500BBF5BA /* Persistence.swift */; };
 		592B4E5D27132BF500BBF5BA /* colorful_room.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = 592B4E5B27132BF500BBF5BA /* colorful_room.xcdatamodeld */; };
 		592B4E6727132BF600BBF5BA /* colorful_roomTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 592B4E6627132BF600BBF5BA /* colorful_roomTests.swift */; };
+		CC0001FA00000201000001B1 /* CustomLUTAndClipboardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0001FA00000101000001B1 /* CustomLUTAndClipboardTests.swift */; };
 		592B4E7127132BF600BBF5BA /* colorful_roomUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 592B4E7027132BF600BBF5BA /* colorful_roomUITests.swift */; };
 		592B4E7327132BF600BBF5BA /* colorful_roomUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 592B4E7227132BF600BBF5BA /* colorful_roomUITestsLaunchTests.swift */; };
 		59752CF7286AC172001F919C /* CropperController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59752CF6286AC172001F919C /* CropperController.swift */; };
@@ -75,6 +76,9 @@
 		A0DE698DD570381C2C6B6B05 /* EditSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 977315B468709C461F23565B /* EditSnapshot.swift */; };
 		AA00010220260206000UX001 /* HapticManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00010120260206000UX001 /* HapticManager.swift */; };
 		BB0001FA00000201000001A1 /* FavoritesManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0001FA00000101000001A1 /* FavoritesManager.swift */; };
+		CC0001FA00000201000001A3 /* EditClipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0001FA00000101000001A3 /* EditClipboard.swift */; };
+		CC0001FA00000201000001A2 /* CustomLUTLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0001FA00000101000001A2 /* CustomLUTLibrary.swift */; };
+		CC0001FA00000201000001A1 /* CubeLUT.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0001FA00000101000001A1 /* CubeLUT.swift */; };
 		BB0001FA00000201000005A5 /* BatchEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0001FA00000101000005A5 /* BatchEditView.swift */; };
 		BB0001FA00000201000006A1 /* RecentEditsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0001FA00000101000006A1 /* RecentEditsManager.swift */; };
 		BB0001FA00000201000007A1 /* RecentEditsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0001FA00000101000007A1 /* RecentEditsView.swift */; };
@@ -114,6 +118,7 @@
 		592B4E5C27132BF500BBF5BA /* colorful_room.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = colorful_room.xcdatamodel; sourceTree = "<group>"; };
 		592B4E6227132BF600BBF5BA /* colorful-roomTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "colorful-roomTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		592B4E6627132BF600BBF5BA /* colorful_roomTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = colorful_roomTests.swift; sourceTree = "<group>"; };
+		CC0001FA00000101000001B1 /* CustomLUTAndClipboardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomLUTAndClipboardTests.swift; sourceTree = "<group>"; };
 		592B4E6C27132BF600BBF5BA /* colorful-roomUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "colorful-roomUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		592B4E7027132BF600BBF5BA /* colorful_roomUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = colorful_roomUITests.swift; sourceTree = "<group>"; };
 		592B4E7227132BF600BBF5BA /* colorful_roomUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = colorful_roomUITestsLaunchTests.swift; sourceTree = "<group>"; };
@@ -172,6 +177,9 @@
 		AA00010120260206000UX001 /* HapticManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticManager.swift; sourceTree = "<group>"; };
 		B8B3FFDCDB82F435E5E620DF /* LUTCache.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LUTCache.swift; sourceTree = "<group>"; };
 		BB0001FA00000101000001A1 /* FavoritesManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesManager.swift; sourceTree = "<group>"; };
+		CC0001FA00000101000001A3 /* EditClipboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditClipboard.swift; sourceTree = "<group>"; };
+		CC0001FA00000101000001A2 /* CustomLUTLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomLUTLibrary.swift; sourceTree = "<group>"; };
+		CC0001FA00000101000001A1 /* CubeLUT.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CubeLUT.swift; sourceTree = "<group>"; };
 		BB0001FA00000101000005A5 /* BatchEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchEditView.swift; sourceTree = "<group>"; };
 		BB0001FA00000101000006A1 /* RecentEditsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentEditsManager.swift; sourceTree = "<group>"; };
 		BB0001FA00000101000007A1 /* RecentEditsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentEditsView.swift; sourceTree = "<group>"; };
@@ -287,6 +295,7 @@
 			isa = PBXGroup;
 			children = (
 				592B4E6627132BF600BBF5BA /* colorful_roomTests.swift */,
+				CC0001FA00000101000001B1 /* CustomLUTAndClipboardTests.swift */,
 			);
 			path = "colorful-roomTests";
 			sourceTree = "<group>";
@@ -430,6 +439,9 @@
 				5924F5112794062C00BE7705 /* Constants.swift */,
 				AA00010120260206000UX001 /* HapticManager.swift */,
 				BB0001FA00000101000001A1 /* FavoritesManager.swift */,
+				CC0001FA00000101000001A3 /* EditClipboard.swift */,
+				CC0001FA00000101000001A2 /* CustomLUTLibrary.swift */,
+				CC0001FA00000101000001A1 /* CubeLUT.swift */,
 				BB0001FA00000101000006A1 /* RecentEditsManager.swift */,
 				977315B468709C461F23565B /* EditSnapshot.swift */,
 				B8B3FFDCDB82F435E5E620DF /* LUTCache.swift */,
@@ -635,6 +647,9 @@
 				59B31A6A271DA842002DADE8 /* GaussianBlurControl.swift in Sources */,
 				592B4E5127132BF400BBF5BA /* colorful_roomApp.swift in Sources */,
 				BB0001FA00000201000001A1 /* FavoritesManager.swift in Sources */,
+				CC0001FA00000201000001A3 /* EditClipboard.swift in Sources */,
+				CC0001FA00000201000001A2 /* CustomLUTLibrary.swift in Sources */,
+				CC0001FA00000201000001A1 /* CubeLUT.swift in Sources */,
 				BB0001FA00000201000005A5 /* BatchEditView.swift in Sources */,
 				BB0001FA00000201000006A1 /* RecentEditsManager.swift in Sources */,
 				BB0001FA00000201000007A1 /* RecentEditsView.swift in Sources */,
@@ -649,6 +664,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				592B4E6727132BF600BBF5BA /* colorful_roomTests.swift in Sources */,
+				CC0001FA00000201000001B1 /* CustomLUTAndClipboardTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

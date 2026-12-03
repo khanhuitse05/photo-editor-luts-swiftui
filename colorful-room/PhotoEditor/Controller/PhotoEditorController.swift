@@ -189,12 +189,41 @@ class PECtl {
             currentRecipe = recipeObject
             syncSelectedLUT()
             requestRender()
+
+        case .applySnapshot(let snapshot):
+            redoStack.removeAll()
+            currentRecipe = nil
+            editState.set(filters: snapshot.filtersUpdate())
+            editState.commit()
+            syncSelectedLUT()
+            requestRender()
         }
     }
 
     /// Keeps the LUT strip's selection in line with the LUT actually applied.
     private func syncSelectedLUT() {
         lutsCtrl.selectCube(editState?.currentEdit.filters.colorCube?.identifier ?? "")
+    }
+
+    // MARK: - Copy / paste edits
+
+    /// The current adjustments, or nil when the photo is unedited.
+    var currentSnapshot: EditSnapshot? {
+        guard let filters = editState?.currentEdit.filters else { return nil }
+        let snapshot = EditSnapshot(filters: filters)
+        return snapshot.isIdentity ? nil : snapshot
+    }
+
+    func copyEdits() {
+        guard let snapshot = currentSnapshot else { return }
+        EditClipboard.shared.copy(snapshot)
+        HapticManager.notification(.success)
+    }
+
+    func pasteEdits() {
+        guard editState != nil, let snapshot = EditClipboard.shared.snapshotToPaste() else { return }
+        HapticManager.impact(.medium)
+        didReceive(action: .applySnapshot(snapshot))
     }
 
     // MARK: - Rendering
