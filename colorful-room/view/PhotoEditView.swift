@@ -51,10 +51,12 @@ struct PhotoEditView: View {
                                 Label("Paste Edits", systemImage: "doc.on.clipboard")
                             }
                             .disabled(!EditClipboard.shared.hasEdits || shared.isPreparing)
+
+                            shareLookSection
                         } label: {
-                            Label("Copy & Paste Edits", systemImage: "doc.on.clipboard")
+                            Label("Copy, Paste & Share Edits", systemImage: "doc.on.clipboard")
                         }
-                        .accessibilityHint("Copy this photo's edits or paste edits copied from another photo")
+                        .accessibilityHint("Copy this photo's edits, paste edits copied from another photo, or share the look")
 
                         Button {
                             HapticManager.impact(.light)
@@ -105,10 +107,43 @@ struct PhotoEditView: View {
             } message: {
                 Text(loadError ?? "")
             }
+            .alert("No Subject Found", isPresented: Binding(get: { shared.maskMessage != nil }, set: { if !$0 { shared.maskMessage = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(shared.maskMessage ?? "")
+            }
             .onDisappear {
                 // Leaving the editor (back to home): keep this session in Recent Edits.
                 shared.saveRecentEditIfNeeded()
             }
+    }
+
+    /// Share the current look as a recipe file or bake it into a `.cube` LUT.
+    @ViewBuilder
+    private var shareLookSection: some View {
+        let name = shared.currentRecipe?.recipeName ?? String(localized: "SnapTune Look")
+        if let snapshot = shared.currentSnapshot {
+            let omitted = LookLUTExporter.omittedEdits(in: snapshot)
+            Section {
+                ShareLink(item: RecipeShareItem(name: name, snapshot: snapshot), preview: SharePreview(name)) {
+                    Label("Share Look as Recipe", systemImage: "square.and.arrow.up")
+                }
+                ShareLink(item: LookLUTShareItem(name: name, snapshot: snapshot), preview: SharePreview("\(name).cube")) {
+                    Label("Export Look as LUT (.cube)", systemImage: "cube.transparent")
+                }
+            } header: {
+                if !omitted.isEmpty {
+                    Text("LUTs can't include \(omitted.formatted(.list(type: .and)))")
+                }
+            }
+        } else {
+            Section {
+                Button {} label: { Label("Share Look as Recipe", systemImage: "square.and.arrow.up") }
+                    .disabled(true)
+                Button {} label: { Label("Export Look as LUT (.cube)", systemImage: "cube.transparent") }
+                    .disabled(true)
+            }
+        }
     }
 
     private func openPhoto(_ item: PhotosPickerItem) async {

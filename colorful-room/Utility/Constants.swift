@@ -15,6 +15,7 @@ public enum Constants {
         FilterModel("White Balance", image: "temperature", edit: .white_balance),
         FilterModel("Tone", image: "tone", edit: .tone),
         FilterModel("HSL", image: "hls", edit: .hls),
+        FilterModel("Curves", image: "curves", edit: .curves),
         FilterModel("Fade", edit: .fade),
         FilterModel("Highlights", image: "highlights", edit: .highlights),
         FilterModel("Shadows", image: "shadows", edit: .shadows),
@@ -22,6 +23,7 @@ public enum Constants {
         FilterModel("Vignette", image: "vignette", edit: .vignette),
         FilterModel("Blur", image: "gaussianblur", edit: .gaussianBlur),
         FilterModel("Clarity", image: "clarity", edit: .clarity),
+        FilterModel("Apply To", image: "mask", edit: .mask),
     ]
 }
 

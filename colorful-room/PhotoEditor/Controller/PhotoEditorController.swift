@@ -49,6 +49,14 @@ class PECtl {
     var originalPreview: UIImage?
     /// True while a new photo or crop is being prepared; editing controls are disabled meanwhile.
     var isPreparing = false
+    /// True while the subject mask for the current photo is being computed.
+    var isPreparingMask = false
+    /// Set when edits can't be limited to the subject because none was found; shown as an alert.
+    var maskMessage: String?
+    /// Tints the area the edits apply to while the mask control is open.
+    var showsMaskOverlay = false {
+        didSet { if oldValue != showsMaskOverlay { requestRender() } }
+    }
 
     var currentRecipe: RecipeObject?
     var currentFilter: FilterModel = FilterModel.noneFilterModel
@@ -87,7 +95,11 @@ class PECtl {
             }
         }
         guard generation == prepareGeneration else { return }
-        await prepare(source: convertUItoCI(from: sourceUI), filters: entry.snapshot.filtersUpdate())
+        await prepare(
+            source: convertUItoCI(from: sourceUI),
+            filters: entry.snapshot.filtersUpdate(),
+            needsMask: entry.snapshot.needsSubjectMask
+        )
     }
 
     private func beginSession(image: UIImage, metadata: [String: Any]?) {
@@ -102,13 +114,21 @@ class PECtl {
         cropperCtrl = CropperController()
         lutsCtrl.editingLut = false
         lutsCtrl.selectCube("")
+        showsMaskOverlay = false
+        maskMessage = nil
         editState = nil
         previewImage = nil
         originalPreview = nil
     }
 
     /// Builds preview/thumbnail bitmaps off the main thread, then swaps in a fresh editing stack.
-    private func prepare(source: CIImage, filters: ((inout EditingStack.Edit.Filters) -> Void)?) async {
+    /// `needsMask`: the filters limit edits to the subject or background, so the subject mask is
+    /// computed up front instead of on the main thread during the first render.
+    private func prepare(
+        source: CIImage,
+        filters: ((inout EditingStack.Edit.Filters) -> Void)?,
+        needsMask: Bool = false
+    ) async {
         prepareGeneration += 1
         let generation = prepareGeneration
         isPreparing = true
@@ -123,6 +143,10 @@ class PECtl {
         }
 
         let previewSource = CIImage(cgImage: prepared.preview)
+        if needsMask {
+            _ = await SubjectMasker.prepareMask(for: previewSource)
+            guard generation == prepareGeneration else { return }
+        }
         editSourceCI = source
         editState = EditingStack(source: StaticImageSource(source: previewSource), previewSize: nil)
         originalPreview = UIImage(cgImage: prepared.preview)
@@ -223,7 +247,64 @@ class PECtl {
     func pasteEdits() {
         guard editState != nil, let snapshot = EditClipboard.shared.snapshotToPaste() else { return }
         HapticManager.impact(.medium)
+        Task { await apply(snapshot) }
+    }
+
+    // MARK: - Applying looks
+
+    /// Applies a recipe, computing the subject mask first if the recipe needs one.
+    func applyRecipe(_ recipe: RecipeObject) async {
+        if EditSnapshot(recipe: recipe).needsSubjectMask {
+            guard await prepareSubjectMask() != .cancelled else { return }
+        }
+        didReceive(action: .applyRecipe(recipe))
+    }
+
+    /// Applies pasted or imported edits, computing the subject mask first if they need one.
+    func apply(_ snapshot: EditSnapshot) async {
+        if snapshot.needsSubjectMask {
+            // Without a subject the look still applies (to the whole photo); the user is told.
+            guard await prepareSubjectMask() != .cancelled else { return }
+        }
         didReceive(action: .applySnapshot(snapshot))
+    }
+
+    // MARK: - Subject masking
+
+    /// The current "Apply to" target (nil: whole photo).
+    var maskTarget: FilterMask.Target? {
+        editState?.currentEdit.filters.mask?.target
+    }
+
+    /// Limits the edits to the subject or background (draft: confirm with `.commit`).
+    /// Returns false if no subject was found; `maskMessage` then explains why.
+    @discardableResult
+    func setMaskTarget(_ target: FilterMask.Target?) async -> Bool {
+        guard let target else {
+            didReceive(action: .setFilter { $0.mask = nil })
+            return true
+        }
+        guard await prepareSubjectMask() == .found else { return false }
+        didReceive(action: .setFilter { $0.mask = FilterMask(target: target) })
+        return true
+    }
+
+    private enum MaskPreparation { case found, notFound, cancelled }
+
+    /// Computes the subject mask for the current preview in the background.
+    /// Sets `maskMessage` when there's no subject; `.cancelled` means the photo changed meanwhile.
+    private func prepareSubjectMask() async -> MaskPreparation {
+        guard let source = editState?.originalPreviewImage else { return .cancelled }
+        let generation = prepareGeneration
+        isPreparingMask = true
+        let found = await SubjectMasker.prepareMask(for: source)
+        isPreparingMask = false
+        guard generation == prepareGeneration else { return .cancelled }
+        if !found {
+            maskMessage = String(localized: "SnapTune couldn't find a subject in this photo, so edits apply to the whole photo.")
+            return .notFound
+        }
+        return .found
     }
 
     // MARK: - Rendering
@@ -240,15 +321,31 @@ class PECtl {
     private func drainRenderQueue() async {
         while renderPending {
             renderPending = false
-            guard let preview = editState?.previewImage else { continue }
+            guard var preview = editState?.previewImage else { continue }
             let generation = prepareGeneration
             let extent = displayExtent(for: preview)
+            if showsMaskOverlay, let overlay = maskOverlay() {
+                preview = overlay.composited(over: preview)
+            }
             guard !extent.isEmpty, !extent.isInfinite else { continue }
             if let cg = await ImagePipeline.render(preview, extent: extent), generation == prepareGeneration {
                 previewImage = UIImage(cgImage: cg)
             }
         }
         renderInFlight = false
+    }
+
+    /// Translucent tint over the part of the photo the edits apply to.
+    private func maskOverlay() -> CIImage? {
+        guard let target = maskTarget,
+              let source = editState?.originalPreviewImage,
+              let subject = SubjectMasker.mask(for: source) else { return nil }
+        let mask = target == .subject ? subject : subject.applyingFilter("CIColorInvert")
+        let tint = CIImage(color: CIColor(red: 1, green: 0.2, blue: 0.35, alpha: 0.45)).cropped(to: source.extent)
+        return tint.applyingFilter("CIBlendWithMask", parameters: [
+            kCIInputBackgroundImageKey: CIImage.empty(),
+            kCIInputMaskImageKey: mask,
+        ])
     }
 
     private func displayExtent(for preview: CIImage) -> CGRect {
@@ -274,7 +371,8 @@ class PECtl {
             guard generation == prepareGeneration else { return }
             await prepare(
                 source: convertUItoCI(from: sourceUI),
-                filters: savedFilters.map { filters in { $0 = filters } }
+                filters: savedFilters.map { filters in { $0 = filters } },
+                needsMask: savedFilters?.mask != nil
             )
         }
     }

@@ -3,8 +3,9 @@
 //  colorful-room
 //
 //  A Codable, value-type description of every adjustment the editor supports.
-//  Single source of truth for recipes (Core Data), recent edits (UserDefaults)
-//  and batch processing, so the three can never drift apart again.
+//  Single source of truth for recipes (Core Data), recent edits (UserDefaults), batch processing,
+//  shared recipe files and Photos adjustment data, so they can never drift apart.
+//  Shared with the Photos editing extension: keep it free of app-only types.
 //
 
 import Foundation
@@ -33,14 +34,26 @@ struct EditSnapshot: Codable, Equatable, Sendable {
     var unsharpMaskIntensity: Double = 0
     var unsharpMaskRadius: Double = 0
     var hls: String = ""
+    /// Tone curves; nil when every curve is the identity.
+    var curves: FilterToneCurve?
+    /// Limits the edits to the subject or the background; nil for the whole photo.
+    var maskTarget: FilterMask.Target?
 
     init() {}
 
     /// True when applying this snapshot would leave the photo unchanged.
     var isIdentity: Bool {
         var normalized = self
-        if !RecipeUtils.hasCustomHLS(normalized.hls) { normalized.hls = "" }
+        if !HLSCoding.hasCustom(normalized.hls) { normalized.hls = "" }
+        if normalized.curves?.isIdentity == true { normalized.curves = nil }
+        // A mask on its own changes nothing: it only limits where the other edits apply.
+        normalized.maskTarget = nil
         return normalized == EditSnapshot()
+    }
+
+    /// True when the edits are limited to the subject or background (needs a subject mask to render).
+    var needsSubjectMask: Bool {
+        maskTarget != nil
     }
 
     // MARK: - Filters <-> Snapshot
@@ -66,7 +79,9 @@ struct EditSnapshot: Codable, Equatable, Sendable {
         sharpenRadius = filters.sharpen?.radius ?? 0
         unsharpMaskIntensity = filters.unsharpMask?.intensity ?? 0
         unsharpMaskRadius = filters.unsharpMask?.radius ?? 0
-        hls = RecipeUtils.arrayVectorToString(filters.hls?.inputShift)
+        hls = HLSCoding.encode(filters.hls?.inputShift)
+        curves = filters.curves.flatMap { $0.isIdentity ? nil : $0 }
+        maskTarget = filters.mask?.target
     }
 
     /// Returns a mutation that replaces every supported filter with this snapshot's values.
@@ -131,11 +146,14 @@ struct EditSnapshot: Codable, Equatable, Sendable {
         }
 
         var hlsFilter: FilterHLS?
-        if RecipeUtils.hasCustomHLS(hls) {
+        if HLSCoding.hasCustom(hls) {
             var f = FilterHLS()
-            f.inputShift = RecipeUtils.stringToArrayVector(hls)
+            f.inputShift = HLSCoding.decode(hls)
             hlsFilter = f
         }
+
+        let curves = self.curves.flatMap { $0.isIdentity ? nil : $0 }
+        let mask = maskTarget.map(FilterMask.init(target:))
 
         return {
             $0.contrast = contrast
@@ -153,6 +171,8 @@ struct EditSnapshot: Codable, Equatable, Sendable {
             $0.sharpen = sharpen
             $0.unsharpMask = unsharpMask
             $0.hls = hlsFilter
+            $0.curves = curves
+            $0.mask = mask
         }
     }
 
@@ -170,7 +190,7 @@ struct EditSnapshot: Codable, Equatable, Sendable {
         case contrast, saturation, exposure, highlights, shadows, temperature, gaussianBlur,
              vignette, fade, whiteBalanceTemperature, whiteBalanceTint, lutIdentifier, lutAmount,
              colorValueSaturation, colorValueBrightness, colorValueContrast, sharpenSharpness,
-             sharpenRadius, unsharpMaskIntensity, unsharpMaskRadius, hls
+             sharpenRadius, unsharpMaskIntensity, unsharpMaskRadius, hls, curves, maskTarget
     }
 
     init(from decoder: Decoder) throws {
@@ -197,57 +217,35 @@ struct EditSnapshot: Codable, Equatable, Sendable {
         unsharpMaskIntensity = try c.decodeIfPresent(Double.self, forKey: .unsharpMaskIntensity) ?? d.unsharpMaskIntensity
         unsharpMaskRadius = try c.decodeIfPresent(Double.self, forKey: .unsharpMaskRadius) ?? d.unsharpMaskRadius
         hls = try c.decodeIfPresent(String.self, forKey: .hls) ?? d.hls
-    }
-}
-
-// MARK: - Core Data bridging
-
-extension EditSnapshot {
-    init(recipe: RecipeObject) {
-        contrast = recipe.contrast
-        saturation = recipe.saturation
-        exposure = recipe.exposure
-        highlights = recipe.highlights
-        shadows = recipe.shadows
-        temperature = recipe.temperature
-        gaussianBlur = recipe.gaussianBlur
-        vignette = recipe.vignette
-        fade = recipe.fade
-        whiteBalanceTemperature = recipe.whiteBalanceTemperature
-        whiteBalanceTint = recipe.whiteBalanceTint
-        lutIdentifier = recipe.lutIdentifier ?? ""
-        lutAmount = recipe.lutAmount
-        colorValueSaturation = recipe.colorValueSaturation
-        colorValueBrightness = recipe.colorValueBrightness
-        colorValueContrast = recipe.colorValueContrast
-        sharpenSharpness = recipe.sharpenSharpness
-        sharpenRadius = recipe.sharpenRadius
-        unsharpMaskIntensity = recipe.unsharpMaskIntensity
-        unsharpMaskRadius = recipe.unsharpMaskRadius
-        hls = recipe.hls ?? ""
+        curves = try? c.decodeIfPresent(FilterToneCurve.self, forKey: .curves)
+        // Unknown targets from a newer version fall back to the whole photo.
+        maskTarget = (try? c.decodeIfPresent(String.self, forKey: .maskTarget)).flatMap(FilterMask.Target.init(rawValue:))
     }
 
-    func write(to recipe: RecipeObject) {
-        recipe.contrast = contrast
-        recipe.saturation = saturation
-        recipe.exposure = exposure
-        recipe.highlights = highlights
-        recipe.shadows = shadows
-        recipe.temperature = temperature
-        recipe.gaussianBlur = gaussianBlur
-        recipe.vignette = vignette
-        recipe.fade = fade
-        recipe.whiteBalanceTemperature = whiteBalanceTemperature
-        recipe.whiteBalanceTint = whiteBalanceTint
-        recipe.lutIdentifier = lutIdentifier
-        recipe.lutAmount = lutAmount
-        recipe.colorValueSaturation = colorValueSaturation
-        recipe.colorValueBrightness = colorValueBrightness
-        recipe.colorValueContrast = colorValueContrast
-        recipe.sharpenSharpness = sharpenSharpness
-        recipe.sharpenRadius = sharpenRadius
-        recipe.unsharpMaskIntensity = unsharpMaskIntensity
-        recipe.unsharpMaskRadius = unsharpMaskRadius
-        recipe.hls = hls
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(contrast, forKey: .contrast)
+        try c.encode(saturation, forKey: .saturation)
+        try c.encode(exposure, forKey: .exposure)
+        try c.encode(highlights, forKey: .highlights)
+        try c.encode(shadows, forKey: .shadows)
+        try c.encode(temperature, forKey: .temperature)
+        try c.encode(gaussianBlur, forKey: .gaussianBlur)
+        try c.encode(vignette, forKey: .vignette)
+        try c.encode(fade, forKey: .fade)
+        try c.encode(whiteBalanceTemperature, forKey: .whiteBalanceTemperature)
+        try c.encode(whiteBalanceTint, forKey: .whiteBalanceTint)
+        try c.encode(lutIdentifier, forKey: .lutIdentifier)
+        try c.encode(lutAmount, forKey: .lutAmount)
+        try c.encode(colorValueSaturation, forKey: .colorValueSaturation)
+        try c.encode(colorValueBrightness, forKey: .colorValueBrightness)
+        try c.encode(colorValueContrast, forKey: .colorValueContrast)
+        try c.encode(sharpenSharpness, forKey: .sharpenSharpness)
+        try c.encode(sharpenRadius, forKey: .sharpenRadius)
+        try c.encode(unsharpMaskIntensity, forKey: .unsharpMaskIntensity)
+        try c.encode(unsharpMaskRadius, forKey: .unsharpMaskRadius)
+        try c.encode(hls, forKey: .hls)
+        try c.encodeIfPresent(curves, forKey: .curves)
+        try c.encodeIfPresent(maskTarget?.rawValue, forKey: .maskTarget)
     }
 }

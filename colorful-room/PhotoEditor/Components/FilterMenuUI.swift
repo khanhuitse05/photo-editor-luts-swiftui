@@ -74,6 +74,10 @@ struct FilterMenuUI: View {
                         GaussianBlurControl()
                     case .clarity:
                         ClarityControl()
+                    case .curves:
+                        CurvesControl()
+                    case .mask:
+                        MaskControl()
                     case .none:
                         EmptyView()
                     }

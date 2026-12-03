@@ -46,6 +46,8 @@ struct IconButton: View {
         case "tone": return "dial.low"
         case "hls": return "paintpalette"
         case "fade": return "slider.horizontal.below.rectangle"
+        case "curves": return "point.bottomleft.forward.to.point.topright.scurvepath"
+        case "mask": return "person.and.background.dotted"
         default: return "slider.horizontal.3"
         }
     }

@@ -14,6 +14,32 @@ import PixelEnginePackage
 class RecipeController {
 
     var recipes: [Recipe] = []
+    /// Result of importing recipe files; shown as an alert by the root view.
+    var importReport: ImportReport?
+    private(set) var isImporting = false
+
+    struct ImportReport: Identifiable {
+        let id = UUID()
+        let imported: [String]
+        let failures: [(file: String, reason: String)]
+
+        var title: String {
+            if failures.isEmpty { return String(localized: "Recipe Imported") }
+            return imported.isEmpty ? String(localized: "Couldn't Import Recipe") : String(localized: "Some Recipes Weren't Imported")
+        }
+
+        var message: String {
+            var lines: [String] = []
+            if !imported.isEmpty {
+                let names = imported.formatted(.list(type: .and))
+                lines.append(String(localized: "Added \(names) to Recipes. Open a photo and pick it from the Recipes tab."))
+            }
+            for failure in failures {
+                lines.append("\(failure.file): \(failure.reason)")
+            }
+            return lines.joined(separator: "\n\n")
+        }
+    }
 
     @ObservationIgnored var sourceImage: CIImage?
     @ObservationIgnored private var previewTask: Task<Void, Never>?
@@ -63,6 +89,48 @@ class RecipeController {
         controller.currentRecipe = object
         if let sourceImage { renderPreviews(for: [item], on: sourceImage) }
         return true
+    }
+
+    /// Adds shared `.snaptunerecipe` files to Recipes, installing any LUT they embed.
+    @discardableResult
+    func importRecipes(from urls: [URL]) async -> [Recipe] {
+        guard !urls.isEmpty else { return [] }
+        isImporting = true
+        defer { isImporting = false }
+
+        let results = await Task.detached(priority: .userInitiated) {
+            urls.map { url in
+                (url.lastPathComponent, Result { try RecipeFile.install(from: url) })
+            }
+        }.value
+
+        var added: [Recipe] = []
+        var failures: [(file: String, reason: String)] = []
+        var installedLUT = false
+        for (file, result) in results {
+            switch result {
+            case .success(let recipe):
+                installedLUT = installedLUT || recipe.lut != nil
+                guard let object = RecipeUtils.addRecipe(recipe.name, snapshot: recipe.snapshot) else {
+                    failures.append((file, String(localized: "The recipe couldn't be stored on this device.")))
+                    continue
+                }
+                let item = Recipe(data: object)
+                recipes.append(item)
+                added.append(item)
+            case .failure(let error):
+                failures.append((file, error.localizedDescription))
+            }
+        }
+        if installedLUT {
+            CustomLUTLibrary.shared.reload()
+        }
+        if let sourceImage, !added.isEmpty {
+            renderPreviews(for: added, on: sourceImage)
+        }
+        importReport = ImportReport(imported: added.map(\.name), failures: failures)
+        HapticManager.notification(failures.isEmpty ? .success : .error)
+        return added
     }
 
     func deleteRecipe(_ index: Int) {

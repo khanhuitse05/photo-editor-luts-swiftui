@@ -59,6 +59,20 @@ struct RecipeButton: View {
                 Label("Duplicate", systemImage: "doc.on.doc")
             }
 
+            ShareLink(
+                item: RecipeShareItem(name: recipeName, snapshot: data.snapshot),
+                preview: SharePreview(recipeName, image: previewImage)
+            ) {
+                Label("Share Recipe", systemImage: "square.and.arrow.up")
+            }
+
+            ShareLink(
+                item: LookLUTShareItem(name: recipeName, snapshot: data.snapshot),
+                preview: SharePreview("\(recipeName).cube", image: previewImage)
+            ) {
+                Label("Export as LUT (.cube)", systemImage: "cube.transparent")
+            }
+
             Divider()
 
             Button(role: .destructive) {
@@ -83,9 +97,13 @@ struct RecipeButton: View {
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
+    private var previewImage: Image {
+        data.preview.map { Image(uiImage: $0) } ?? Image(systemName: "camera.filters")
+    }
+
     func valueChanged() {
         HapticManager.selection()
-        shared.didReceive(action: PECtlAction.applyRecipe(data.data))
+        Task { await shared.applyRecipe(data.data) }
     }
 
     func deleteItem() {
@@ -106,6 +124,7 @@ struct RecipeButton: View {
 
 struct RecipeEmptyButton: View {
     var name: String
+    var systemImage: String?
     var on: Bool
     var action: () -> Void
     
@@ -115,6 +134,13 @@ struct RecipeEmptyButton: View {
                 Rectangle()
                     .fill(Color(uiColor: .tertiarySystemFill))
                     .frame(width: DesignTokens.lutThumbnailSize, height: DesignTokens.lutThumbnailSize)
+                    .overlay {
+                        if let systemImage {
+                            Image(systemName: systemImage)
+                                .font(.title2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
 
                 Text(name)
                     .font(.caption)

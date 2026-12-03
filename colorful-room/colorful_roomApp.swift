@@ -13,6 +13,7 @@ struct colorful_roomApp: App {
 
     init() {
         MetalDriverCompatibility.install()
+        SubjectMasker.install()
     }
 
     var body: some Scene {

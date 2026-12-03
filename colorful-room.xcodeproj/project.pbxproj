@@ -7,8 +7,18 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0078C14B2C23D56CF46914C2 /* SubjectMasker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 271E748AFBB82D4B80370FA0 /* SubjectMasker.swift */; };
+		0C5085449CD4E3341435B981 /* HapticManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00010120260206000UX001 /* HapticManager.swift */; };
+		0E27CE375BF9C278F24A9B33 /* EditSnapshot+Recipe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2123A3FC3C1322AD103A17D3 /* EditSnapshot+Recipe.swift */; };
 		16A88D2C88ED91070A1A6FC9 /* ImagePipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 394E1E8924CCC949F3DC2A1B /* ImagePipeline.swift */; };
+		1861A6D5F21411617250DC9C /* MaskControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CD4CA3167CBDF821CB9B3AF /* MaskControl.swift */; };
+		265660ECCDBF124002C30423 /* LookSharingAndMaskingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 375631A6ED836CD060DEC7DA /* LookSharingAndMaskingTests.swift */; };
 		39541EE4A1A576B86A8060DC /* QCropper in Frameworks */ = {isa = PBXBuildFile; productRef = D358BA5AF19F766237E2CF44 /* QCropper */; };
+		3C6E26A7E0340277E5EEFB78 /* RecipeFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4BF4631CFF5F326B683196D /* RecipeFile.swift */; };
+		4C78BEC08E2E4A1D3D098093 /* ImagePipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 394E1E8924CCC949F3DC2A1B /* ImagePipeline.swift */; };
+		4CD5662333C827A35EF5F95D /* CurvesControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 699E046683F4BA3B7E9E7546 /* CurvesControl.swift */; };
+		54B43BCE5C6DC00093786F7E /* CustomLUTStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E5032813ED7A50D87109768 /* CustomLUTStore.swift */; };
+		5659DCF12A70D50000F63CAC /* PhotoEditingViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A7672F4023FCA8D8E86DCCF /* PhotoEditingViewController.swift */; };
 		5909A0BD2792CADF00431609 /* RecipeUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5909A0BC2792CADF00431609 /* RecipeUtils.swift */; };
 		5924F5122794062C00BE7705 /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5924F5112794062C00BE7705 /* Constants.swift */; };
 		5924F515279408AE00BE7705 /* Action.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5924F514279408AE00BE7705 /* Action.swift */; };
@@ -20,7 +30,6 @@
 		592B4E5A27132BF500BBF5BA /* Persistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 592B4E5927132BF500BBF5BA /* Persistence.swift */; };
 		592B4E5D27132BF500BBF5BA /* colorful_room.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = 592B4E5B27132BF500BBF5BA /* colorful_room.xcdatamodeld */; };
 		592B4E6727132BF600BBF5BA /* colorful_roomTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 592B4E6627132BF600BBF5BA /* colorful_roomTests.swift */; };
-		CC0001FA00000201000001B1 /* CustomLUTAndClipboardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0001FA00000101000001B1 /* CustomLUTAndClipboardTests.swift */; };
 		592B4E7127132BF600BBF5BA /* colorful_roomUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 592B4E7027132BF600BBF5BA /* colorful_roomUITests.swift */; };
 		592B4E7327132BF600BBF5BA /* colorful_roomUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 592B4E7227132BF600BBF5BA /* colorful_roomUITestsLaunchTests.swift */; };
 		59752CF7286AC172001F919C /* CropperController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59752CF6286AC172001F919C /* CropperController.swift */; };
@@ -73,20 +82,46 @@
 		59B31A96271DA892002DADE8 /* Utils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A88271DA892002DADE8 /* Utils.swift */; };
 		59B31A97271DA892002DADE8 /* AppContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A89271DA892002DADE8 /* AppContent.swift */; };
 		59B31A98271DA892002DADF0 /* GlassHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A98271DA892002DADF1 /* GlassHelpers.swift */; };
+		5EA3379ADEAF566402A62D72 /* EditSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 977315B468709C461F23565B /* EditSnapshot.swift */; };
+		67E33245F1D450DA310B4927 /* PhotoAdjustment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6597A49CFD8188E6D576BF23 /* PhotoAdjustment.swift */; };
+		7901E7E782A1CA423DFA3298 /* PixelEnginePackage in Frameworks */ = {isa = PBXBuildFile; productRef = 1C9A2B88BC1A49236ACE5953 /* PixelEnginePackage */; };
+		7C1233CAD0EF2301C168BD2A /* HLSCoding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0427A31865D0FD7C2E69FD0C /* HLSCoding.swift */; };
+		7E63562D575CFC6061FA162F /* Utils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A88271DA892002DADE8 /* Utils.swift */; };
+		912E0C0453677B48448F8F63 /* Utility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A52271DA842002DADE8 /* Utility.swift */; };
+		9A161280E78211EBF41293B7 /* LUTCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8B3FFDCDB82F435E5E620DF /* LUTCache.swift */; };
+		9C1E65DA700DE0995295DD0A /* CustomLUTStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E5032813ED7A50D87109768 /* CustomLUTStore.swift */; };
 		A0DE698DD570381C2C6B6B05 /* EditSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 977315B468709C461F23565B /* EditSnapshot.swift */; };
+		A4885AE5D3BBA2CB99FD885B /* CustomSlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B31A34271DA841002DADE8 /* CustomSlider.swift */; };
 		AA00010220260206000UX001 /* HapticManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00010120260206000UX001 /* HapticManager.swift */; };
+		ADEEB7E4D1759A301216D76A /* PhotoExtensionModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8D3D3408DD4DC775AFD2AF3 /* PhotoExtensionModel.swift */; };
+		AFB5EC3C738C45BF42AD7F8F /* CubeLUT.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0001FA00000101000001A1 /* CubeLUT.swift */; };
 		BB0001FA00000201000001A1 /* FavoritesManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0001FA00000101000001A1 /* FavoritesManager.swift */; };
-		CC0001FA00000201000001A3 /* EditClipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0001FA00000101000001A3 /* EditClipboard.swift */; };
-		CC0001FA00000201000001A2 /* CustomLUTLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0001FA00000101000001A2 /* CustomLUTLibrary.swift */; };
-		CC0001FA00000201000001A1 /* CubeLUT.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0001FA00000101000001A1 /* CubeLUT.swift */; };
 		BB0001FA00000201000005A5 /* BatchEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0001FA00000101000005A5 /* BatchEditView.swift */; };
 		BB0001FA00000201000006A1 /* RecentEditsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0001FA00000101000006A1 /* RecentEditsManager.swift */; };
 		BB0001FA00000201000007A1 /* RecentEditsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0001FA00000101000007A1 /* RecentEditsView.swift */; };
+		BD9D24AE1347F31A5107D1BE /* PhotoExtensionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A280A35068EECD6E0EEB50E /* PhotoExtensionView.swift */; };
+		C0D7DDF6031460A4B52BDD66 /* LookLUTExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = E34A89D74DE05A07F88777BE /* LookLUTExporter.swift */; };
+		CC0001FA00000201000001A1 /* CubeLUT.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0001FA00000101000001A1 /* CubeLUT.swift */; };
+		CC0001FA00000201000001A2 /* CustomLUTLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0001FA00000101000001A2 /* CustomLUTLibrary.swift */; };
+		CC0001FA00000201000001A3 /* EditClipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0001FA00000101000001A3 /* EditClipboard.swift */; };
+		CC0001FA00000201000001B1 /* CustomLUTAndClipboardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0001FA00000101000001B1 /* CustomLUTAndClipboardTests.swift */; };
 		D506621100D6BD7CFDDEC26E /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 650126BDF2FBCFC891AACC46 /* Localizable.xcstrings */; };
+		D585755D48FBDE5511BF2549 /* HLSCoding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0427A31865D0FD7C2E69FD0C /* HLSCoding.swift */; };
+		D67E678D49BB46C26D50EE7B /* SnapTunePhotoExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F18A908E677FBDFBB11241FC /* SnapTunePhotoExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		EB1E67F4A42938F98070D403 /* SubjectMasker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 271E748AFBB82D4B80370FA0 /* SubjectMasker.swift */; };
+		EFE79F5185C9718E79A768D1 /* ImagePipeline+Photos.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CC1730490DE213E78F66E4D /* ImagePipeline+Photos.swift */; };
 		FCDB4578A5E713003674BD21 /* LUTCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8B3FFDCDB82F435E5E620DF /* LUTCache.swift */; };
+		FD6967A1E7524753AEAB0601 /* PhotoAdjustment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6597A49CFD8188E6D576BF23 /* PhotoAdjustment.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		1212363410DF1A156CC762EE /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 592B4E4527132BF400BBF5BA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 92B64C9D5207950E95328774;
+			remoteInfo = SnapTunePhotoExtension;
+		};
 		592B4E6327132BF600BBF5BA /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 592B4E4527132BF400BBF5BA /* Project object */;
@@ -103,8 +138,31 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		64682A9370E59326B1C5DF5D /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				D67E678D49BB46C26D50EE7B /* SnapTunePhotoExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		0427A31865D0FD7C2E69FD0C /* HLSCoding.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HLSCoding.swift; sourceTree = "<group>"; };
+		0CD4CA3167CBDF821CB9B3AF /* MaskControl.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MaskControl.swift; sourceTree = "<group>"; };
+		2123A3FC3C1322AD103A17D3 /* EditSnapshot+Recipe.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "EditSnapshot+Recipe.swift"; sourceTree = "<group>"; };
+		271E748AFBB82D4B80370FA0 /* SubjectMasker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SubjectMasker.swift; sourceTree = "<group>"; };
+		2B1932A92BFCE493AE91D138 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		2CC1730490DE213E78F66E4D /* ImagePipeline+Photos.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "ImagePipeline+Photos.swift"; sourceTree = "<group>"; };
+		375631A6ED836CD060DEC7DA /* LookSharingAndMaskingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LookSharingAndMaskingTests.swift; sourceTree = "<group>"; };
 		394E1E8924CCC949F3DC2A1B /* ImagePipeline.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImagePipeline.swift; sourceTree = "<group>"; };
+		4A280A35068EECD6E0EEB50E /* PhotoExtensionView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoExtensionView.swift; sourceTree = "<group>"; };
+		4A7672F4023FCA8D8E86DCCF /* PhotoEditingViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoEditingViewController.swift; sourceTree = "<group>"; };
 		5909A0BC2792CADF00431609 /* RecipeUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeUtils.swift; sourceTree = "<group>"; };
 		5924F5112794062C00BE7705 /* Constants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Constants.swift; sourceTree = "<group>"; };
 		5924F514279408AE00BE7705 /* Action.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Action.swift; sourceTree = "<group>"; };
@@ -118,7 +176,6 @@
 		592B4E5C27132BF500BBF5BA /* colorful_room.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = colorful_room.xcdatamodel; sourceTree = "<group>"; };
 		592B4E6227132BF600BBF5BA /* colorful-roomTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "colorful-roomTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		592B4E6627132BF600BBF5BA /* colorful_roomTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = colorful_roomTests.swift; sourceTree = "<group>"; };
-		CC0001FA00000101000001B1 /* CustomLUTAndClipboardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomLUTAndClipboardTests.swift; sourceTree = "<group>"; };
 		592B4E6C27132BF600BBF5BA /* colorful-roomUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "colorful-roomUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		592B4E7027132BF600BBF5BA /* colorful_roomUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = colorful_roomUITests.swift; sourceTree = "<group>"; };
 		592B4E7227132BF600BBF5BA /* colorful_roomUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = colorful_roomUITestsLaunchTests.swift; sourceTree = "<group>"; };
@@ -173,16 +230,25 @@
 		59B31A89271DA892002DADE8 /* AppContent.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppContent.swift; sourceTree = "<group>"; };
 		59B31A98271DA892002DADF1 /* GlassHelpers.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GlassHelpers.swift; sourceTree = "<group>"; };
 		650126BDF2FBCFC891AACC46 /* Localizable.xcstrings */ = {isa = PBXFileReference; includeInIndex = 1; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		6597A49CFD8188E6D576BF23 /* PhotoAdjustment.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoAdjustment.swift; sourceTree = "<group>"; };
+		699E046683F4BA3B7E9E7546 /* CurvesControl.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CurvesControl.swift; sourceTree = "<group>"; };
+		6E5032813ED7A50D87109768 /* CustomLUTStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CustomLUTStore.swift; sourceTree = "<group>"; };
+		7ED051AADF089B892DD2A80E /* colorful_room 2.xcdatamodel */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = wrapper.xcdatamodel; path = "colorful_room 2.xcdatamodel"; sourceTree = "<group>"; };
 		977315B468709C461F23565B /* EditSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EditSnapshot.swift; sourceTree = "<group>"; };
+		A8D3D3408DD4DC775AFD2AF3 /* PhotoExtensionModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoExtensionModel.swift; sourceTree = "<group>"; };
 		AA00010120260206000UX001 /* HapticManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticManager.swift; sourceTree = "<group>"; };
 		B8B3FFDCDB82F435E5E620DF /* LUTCache.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LUTCache.swift; sourceTree = "<group>"; };
 		BB0001FA00000101000001A1 /* FavoritesManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesManager.swift; sourceTree = "<group>"; };
-		CC0001FA00000101000001A3 /* EditClipboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditClipboard.swift; sourceTree = "<group>"; };
-		CC0001FA00000101000001A2 /* CustomLUTLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomLUTLibrary.swift; sourceTree = "<group>"; };
-		CC0001FA00000101000001A1 /* CubeLUT.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CubeLUT.swift; sourceTree = "<group>"; };
 		BB0001FA00000101000005A5 /* BatchEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchEditView.swift; sourceTree = "<group>"; };
 		BB0001FA00000101000006A1 /* RecentEditsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentEditsManager.swift; sourceTree = "<group>"; };
 		BB0001FA00000101000007A1 /* RecentEditsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentEditsView.swift; sourceTree = "<group>"; };
+		CC0001FA00000101000001A1 /* CubeLUT.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CubeLUT.swift; sourceTree = "<group>"; };
+		CC0001FA00000101000001A2 /* CustomLUTLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomLUTLibrary.swift; sourceTree = "<group>"; };
+		CC0001FA00000101000001A3 /* EditClipboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditClipboard.swift; sourceTree = "<group>"; };
+		CC0001FA00000101000001B1 /* CustomLUTAndClipboardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomLUTAndClipboardTests.swift; sourceTree = "<group>"; };
+		D4BF4631CFF5F326B683196D /* RecipeFile.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RecipeFile.swift; sourceTree = "<group>"; };
+		E34A89D74DE05A07F88777BE /* LookLUTExporter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LookLUTExporter.swift; sourceTree = "<group>"; };
+		F18A908E677FBDFBB11241FC /* SnapTunePhotoExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SnapTunePhotoExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -210,9 +276,29 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		82B03D2D871E2253407E65E7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7901E7E782A1CA423DFA3298 /* PixelEnginePackage in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		334E5EE16334D997B7834BC4 /* SnapTunePhotoExtension */ = {
+			isa = PBXGroup;
+			children = (
+				4A7672F4023FCA8D8E86DCCF /* PhotoEditingViewController.swift */,
+				A8D3D3408DD4DC775AFD2AF3 /* PhotoExtensionModel.swift */,
+				4A280A35068EECD6E0EEB50E /* PhotoExtensionView.swift */,
+				2B1932A92BFCE493AE91D138 /* Info.plist */,
+			);
+			name = SnapTunePhotoExtension;
+			path = SnapTunePhotoExtension;
+			sourceTree = "<group>";
+		};
 		4517302B0078F6BA05D2ECE7 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
@@ -250,6 +336,7 @@
 				592B4E6F27132BF600BBF5BA /* colorful-roomUITests */,
 				592B4E4E27132BF400BBF5BA /* Products */,
 				4517302B0078F6BA05D2ECE7 /* Frameworks */,
+				334E5EE16334D997B7834BC4 /* SnapTunePhotoExtension */,
 			);
 			sourceTree = "<group>";
 		};
@@ -259,6 +346,7 @@
 				592B4E4D27132BF400BBF5BA /* SnapTune - Photo Editor & LUT.app */,
 				592B4E6227132BF600BBF5BA /* colorful-roomTests.xctest */,
 				592B4E6C27132BF600BBF5BA /* colorful-roomUITests.xctest */,
+				F18A908E677FBDFBB11241FC /* SnapTunePhotoExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -296,6 +384,7 @@
 			children = (
 				592B4E6627132BF600BBF5BA /* colorful_roomTests.swift */,
 				CC0001FA00000101000001B1 /* CustomLUTAndClipboardTests.swift */,
+				375631A6ED836CD060DEC7DA /* LookSharingAndMaskingTests.swift */,
 			);
 			path = "colorful-roomTests";
 			sourceTree = "<group>";
@@ -386,6 +475,8 @@
 				59B31A4C271DA842002DADE8 /* FadeControl.swift */,
 				59B31A4D271DA842002DADE8 /* WhiteBalanceControl.swift */,
 				59B31A4E271DA842002DADE8 /* ColorControl.swift */,
+				699E046683F4BA3B7E9E7546 /* CurvesControl.swift */,
+				0CD4CA3167CBDF821CB9B3AF /* MaskControl.swift */,
 			);
 			path = Controls;
 			sourceTree = "<group>";
@@ -446,6 +537,14 @@
 				977315B468709C461F23565B /* EditSnapshot.swift */,
 				B8B3FFDCDB82F435E5E620DF /* LUTCache.swift */,
 				394E1E8924CCC949F3DC2A1B /* ImagePipeline.swift */,
+				0427A31865D0FD7C2E69FD0C /* HLSCoding.swift */,
+				2123A3FC3C1322AD103A17D3 /* EditSnapshot+Recipe.swift */,
+				271E748AFBB82D4B80370FA0 /* SubjectMasker.swift */,
+				6E5032813ED7A50D87109768 /* CustomLUTStore.swift */,
+				D4BF4631CFF5F326B683196D /* RecipeFile.swift */,
+				E34A89D74DE05A07F88777BE /* LookLUTExporter.swift */,
+				2CC1730490DE213E78F66E4D /* ImagePipeline+Photos.swift */,
+				6597A49CFD8188E6D576BF23 /* PhotoAdjustment.swift */,
 			);
 			path = Utility;
 			sourceTree = "<group>";
@@ -460,10 +559,12 @@
 				592B4E4927132BF400BBF5BA /* Sources */,
 				592B4E4A27132BF400BBF5BA /* Frameworks */,
 				592B4E4B27132BF400BBF5BA /* Resources */,
+				64682A9370E59326B1C5DF5D /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				144C1880299BD5B600AF4B89 /* PBXTargetDependency */,
 			);
 			name = "colorful-room";
 			packageProductDependencies = (
@@ -510,6 +611,26 @@
 			productReference = 592B4E6C27132BF600BBF5BA /* colorful-roomUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		92B64C9D5207950E95328774 /* SnapTunePhotoExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 27EF8881EE7F288E81ED6EAC /* Build configuration list for PBXNativeTarget "SnapTunePhotoExtension" */;
+			buildPhases = (
+				F387AC42264B925C40965C42 /* Sources */,
+				82B03D2D871E2253407E65E7 /* Frameworks */,
+				D1E808749A66B0941303176B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SnapTunePhotoExtension;
+			packageProductDependencies = (
+				1C9A2B88BC1A49236ACE5953 /* PixelEnginePackage */,
+			);
+			productName = SnapTunePhotoExtension;
+			productReference = F18A908E677FBDFBB11241FC /* SnapTunePhotoExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -531,6 +652,9 @@
 						CreatedOnToolsVersion = 13.0;
 						TestTargetID = 592B4E4C27132BF400BBF5BA;
 					};
+					92B64C9D5207950E95328774 = {
+						CreatedOnToolsVersion = 27.2;
+					};
 				};
 			};
 			buildConfigurationList = 592B4E4827132BF400BBF5BA /* Build configuration list for PBXProject "colorful-room" */;
@@ -543,7 +667,7 @@
 			);
 			mainGroup = 592B4E4427132BF400BBF5BA;
 			packageReferences = (
-				59B31A1B271DA5B2002DADE8 /* XCRemoteSwiftPackageReference "PixelEnginePackage" */,
+				59B31A1B271DA5B2002DADE8 /* XCLocalSwiftPackageReference "PixelEnginePackage" */,
 				0725655B65D222DFDB599909 /* XCLocalSwiftPackageReference "QCropper" */,
 			);
 			productRefGroup = 592B4E4E27132BF400BBF5BA /* Products */;
@@ -553,6 +677,7 @@
 				592B4E4C27132BF400BBF5BA /* colorful-room */,
 				592B4E6127132BF600BBF5BA /* colorful-roomTests */,
 				592B4E6B27132BF600BBF5BA /* colorful-roomUITests */,
+				92B64C9D5207950E95328774 /* SnapTunePhotoExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -576,6 +701,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		592B4E6A27132BF600BBF5BA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D1E808749A66B0941303176B /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -656,6 +788,16 @@
 				A0DE698DD570381C2C6B6B05 /* EditSnapshot.swift in Sources */,
 				FCDB4578A5E713003674BD21 /* LUTCache.swift in Sources */,
 				16A88D2C88ED91070A1A6FC9 /* ImagePipeline.swift in Sources */,
+				D585755D48FBDE5511BF2549 /* HLSCoding.swift in Sources */,
+				0E27CE375BF9C278F24A9B33 /* EditSnapshot+Recipe.swift in Sources */,
+				EB1E67F4A42938F98070D403 /* SubjectMasker.swift in Sources */,
+				54B43BCE5C6DC00093786F7E /* CustomLUTStore.swift in Sources */,
+				3C6E26A7E0340277E5EEFB78 /* RecipeFile.swift in Sources */,
+				C0D7DDF6031460A4B52BDD66 /* LookLUTExporter.swift in Sources */,
+				4CD5662333C827A35EF5F95D /* CurvesControl.swift in Sources */,
+				1861A6D5F21411617250DC9C /* MaskControl.swift in Sources */,
+				EFE79F5185C9718E79A768D1 /* ImagePipeline+Photos.swift in Sources */,
+				FD6967A1E7524753AEAB0601 /* PhotoAdjustment.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -665,6 +807,7 @@
 			files = (
 				592B4E6727132BF600BBF5BA /* colorful_roomTests.swift in Sources */,
 				CC0001FA00000201000001B1 /* CustomLUTAndClipboardTests.swift in Sources */,
+				265660ECCDBF124002C30423 /* LookSharingAndMaskingTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -677,9 +820,37 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F387AC42264B925C40965C42 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5659DCF12A70D50000F63CAC /* PhotoEditingViewController.swift in Sources */,
+				ADEEB7E4D1759A301216D76A /* PhotoExtensionModel.swift in Sources */,
+				BD9D24AE1347F31A5107D1BE /* PhotoExtensionView.swift in Sources */,
+				5EA3379ADEAF566402A62D72 /* EditSnapshot.swift in Sources */,
+				7C1233CAD0EF2301C168BD2A /* HLSCoding.swift in Sources */,
+				9A161280E78211EBF41293B7 /* LUTCache.swift in Sources */,
+				AFB5EC3C738C45BF42AD7F8F /* CubeLUT.swift in Sources */,
+				9C1E65DA700DE0995295DD0A /* CustomLUTStore.swift in Sources */,
+				0078C14B2C23D56CF46914C2 /* SubjectMasker.swift in Sources */,
+				4C78BEC08E2E4A1D3D098093 /* ImagePipeline.swift in Sources */,
+				67E33245F1D450DA310B4927 /* PhotoAdjustment.swift in Sources */,
+				7E63562D575CFC6061FA162F /* Utils.swift in Sources */,
+				0C5085449CD4E3341435B981 /* HapticManager.swift in Sources */,
+				912E0C0453677B48448F8F63 /* Utility.swift in Sources */,
+				A4885AE5D3BBA2CB99FD885B /* CustomSlider.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		144C1880299BD5B600AF4B89 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = SnapTunePhotoExtension;
+			target = 92B64C9D5207950E95328774 /* SnapTunePhotoExtension */;
+			targetProxy = 1212363410DF1A156CC762EE /* PBXContainerItemProxy */;
+		};
 		592B4E6427132BF600BBF5BA /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 592B4E4C27132BF400BBF5BA /* colorful-room */;
@@ -693,6 +864,38 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		2A942A5B1127B0D1C51AA141 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5;
+				DEVELOPMENT_TEAM = N8L3QK9894;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SnapTunePhotoExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = SnapTune;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.khanhuitse05.snaptune.photo-editing";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 		592B4E7427132BF600BBF5BA /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -991,9 +1194,49 @@
 			};
 			name = Release;
 		};
+		6EA6190ECDCB6DA64EB0996B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5;
+				DEVELOPMENT_TEAM = N8L3QK9894;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SnapTunePhotoExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = SnapTune;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.khanhuitse05.snaptune.photo-editing";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		27EF8881EE7F288E81ED6EAC /* Build configuration list for PBXNativeTarget "SnapTunePhotoExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2A942A5B1127B0D1C51AA141 /* Release */,
+				6EA6190ECDCB6DA64EB0996B /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		592B4E4827132BF400BBF5BA /* Build configuration list for PBXProject "colorful-room" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -1037,23 +1280,21 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/QCropper;
 		};
+		59B31A1B271DA5B2002DADE8 /* XCLocalSwiftPackageReference "PixelEnginePackage" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/PixelEnginePackage;
+		};
 /* End XCLocalSwiftPackageReference section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		59B31A1B271DA5B2002DADE8 /* XCRemoteSwiftPackageReference "PixelEnginePackage" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/j1mmyto9/PixelEnginePackage";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 1.0.0;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
 /* Begin XCSwiftPackageProductDependency section */
+		1C9A2B88BC1A49236ACE5953 /* PixelEnginePackage */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 59B31A1B271DA5B2002DADE8 /* XCLocalSwiftPackageReference "PixelEnginePackage" */;
+			productName = PixelEnginePackage;
+		};
 		59B31A1C271DA5B2002DADE8 /* PixelEnginePackage */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 59B31A1B271DA5B2002DADE8 /* XCRemoteSwiftPackageReference "PixelEnginePackage" */;
+			package = 59B31A1B271DA5B2002DADE8 /* XCLocalSwiftPackageReference "PixelEnginePackage" */;
 			productName = PixelEnginePackage;
 		};
 		D358BA5AF19F766237E2CF44 /* QCropper */ = {
@@ -1068,8 +1309,9 @@
 			isa = XCVersionGroup;
 			children = (
 				592B4E5C27132BF500BBF5BA /* colorful_room.xcdatamodel */,
+				7ED051AADF089B892DD2A80E /* colorful_room 2.xcdatamodel */,
 			);
-			currentVersion = 592B4E5C27132BF500BBF5BA /* colorful_room.xcdatamodel */;
+			currentVersion = 7ED051AADF089B892DD2A80E /* colorful_room 2.xcdatamodel */;
 			path = colorful_room.xcdatamodeld;
 			sourceTree = "<group>";
 			versionGroupType = wrapper.xcdatamodel;

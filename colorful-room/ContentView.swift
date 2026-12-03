@@ -62,10 +62,25 @@ struct ContentView: View {
         } message: {
             Text(loadError ?? "")
         }
-        // `.cube` files opened from Files, AirDrop or Mail go to My LUTs.
+        // `.cube` files opened from Files, AirDrop or Mail go to My LUTs; shared recipes go to Recipes.
         .onOpenURL { url in
-            guard url.pathExtension.lowercased() == "cube" else { return }
-            Task { await importOpenedLUT(url) }
+            switch url.pathExtension.lowercased() {
+            case "cube":
+                Task { await importOpenedLUT(url) }
+            case RecipeFile.fileExtension:
+                Task { await importOpenedRecipe(url) }
+            default:
+                break
+            }
+        }
+        .alert(
+            recipes.importReport?.title ?? "",
+            isPresented: Binding(get: { recipes.importReport != nil }, set: { if !$0 { recipes.importReport = nil } }),
+            presenting: recipes.importReport
+        ) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { report in
+            Text(report.message)
         }
         .alert(
             lutLibrary.report?.title ?? "",
@@ -81,9 +96,20 @@ struct ContentView: View {
 
     private var lutLibrary: CustomLUTLibrary { CustomLUTLibrary.shared }
 
+    private var recipes: RecipeController { PECtl.shared.recipesCtrl }
+
     private func importOpenedLUT(_ url: URL) async {
         await lutLibrary.importFiles([url], announceSuccess: true)
-        // Files handed over by other apps are copied into Documents/Inbox: we keep our own copy.
+        removeFromInbox(url)
+    }
+
+    private func importOpenedRecipe(_ url: URL) async {
+        await recipes.importRecipes(from: [url])
+        removeFromInbox(url)
+    }
+
+    /// Files handed over by other apps are copied into Documents/Inbox: we keep our own copy.
+    private func removeFromInbox(_ url: URL) {
         let inbox = URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory)
         if url.standardizedFileURL.path.hasPrefix(inbox.standardizedFileURL.path) {
             try? FileManager.default.removeItem(at: url)

@@ -7,6 +7,18 @@
   (> 128³) LUTs are rejected with a clear message. `DOMAIN_MIN` / `DOMAIN_MAX` are supported.
 - Copy / paste edits: copy a photo's adjustments and LUT from the editor toolbar and paste them onto another photo
   (undoable). Batch Edit can apply the copied edits instead of the current ones.
+- Share recipes: "Share Recipe" (recipe long-press menu) and "Share Look as Recipe" (editor menu) send a
+  `.snaptunerecipe` file; opening it — or using the new Import tile in Recipes — adds it to your recipes. Imported
+  `.cube` LUTs used by a recipe travel inside the file.
+- Export looks as `.cube`: turn a recipe or the current look into a 33³ 3D LUT for Lightroom, Premiere, Resolve, etc.
+  Spatial effects (blur, vignette, sharpen, highlights/shadows, Apply To) can't be part of a LUT and are listed as
+  not included.
+- Curves: RGB, red, green and blue tone curves with up to 10 draggable points over a live histogram (drag a point
+  off the graph to remove it, VoiceOver adjustable).
+- Apply To: limit the look and adjustments to the subject or the background (Vision subject detection, on device).
+  While the panel is open the affected area is tinted.
+- Photos editing extension: apply SnapTune looks, core adjustments and Apply To from inside the Photos app. Edits are
+  saved as adjustment data, so they can be reopened and adjusted later, or reverted in Photos.
 
 ### Fixed
 - Cancelling the photo picker no longer re-opens the previous photo and wipes its edits.
@@ -29,6 +41,8 @@
 
 ### Project
 - QCropper moved from CocoaPods to a local Swift package; CocoaPods and the workspace were removed.
+- PixelEngine is now vendored as a local package (`Packages/PixelEnginePackage`) and gained `FilterToneCurve` and
+  `FilterMask`; the Core Data model has a new version (lightweight migration) storing curves and the mask target.
 - New CI workflow (build + unit tests), shared scheme, String Catalog, dead code removed.
 
 ## 1.1.0

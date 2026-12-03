@@ -103,8 +103,16 @@ final class ExportController {
         controller.didReceive(action: .commit)
 
         guard let source = controller.editSourceCI,
-              let filters = controller.editState?.currentEdit.filters,
-              let output = EditSnapshot(filters: filters).apply(to: source) else {
+              let filters = controller.editState?.currentEdit.filters else {
+            exportState = .error(String(localized: "Failed to prepare image for export."))
+            return
+        }
+        let snapshot = EditSnapshot(filters: filters)
+        if snapshot.needsSubjectMask {
+            // Full-resolution mask, computed in the background rather than during `apply`.
+            _ = await SubjectMasker.prepareMask(for: source)
+        }
+        guard let output = snapshot.apply(to: source) else {
             exportState = .error(String(localized: "Failed to prepare image for export."))
             return
         }

@@ -18,6 +18,7 @@ struct RecipeMenuUI: View {
     @State private var renameTarget: Int?
     @State private var renameText = ""
     @State private var showSaveError = false
+    @State private var showImporter = false
 
     var body: some View {
         let hasEdit = shared.hasRecipeToSave
@@ -27,6 +28,12 @@ struct RecipeMenuUI: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
                         Spacer().frame(width: 0)
+                        RecipeEmptyButton(name: String(localized: "Import"), systemImage: "square.and.arrow.down", on: false) {
+                            showImporter = true
+                        }
+                        .disabled(shared.recipesCtrl.isImporting)
+                        .accessibilityLabel("Import recipe")
+                        .accessibilityHint("Adds recipes shared from SnapTune on another device")
                         if hasEdit {
                             RecipeEmptyButton(name: "New", on: true, action: {
                                 showInputName = true
@@ -58,6 +65,14 @@ struct RecipeMenuUI: View {
                 Spacer()
             }
 
+        }
+        .fileImporter(
+            isPresented: $showImporter,
+            allowedContentTypes: [.snaptuneRecipe, .json],
+            allowsMultipleSelection: true
+        ) { result in
+            guard case .success(let urls) = result else { return }
+            Task { await shared.recipesCtrl.importRecipes(from: urls) }
         }
         .alert("Save Recipe", isPresented: $showInputName) {
             TextField("Recipe name", text: $newName)

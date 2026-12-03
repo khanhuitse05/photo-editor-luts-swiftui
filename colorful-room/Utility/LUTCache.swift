@@ -3,6 +3,7 @@
 //  colorful-room
 //
 //  The built-in LUT catalog plus a small, thread-safe cache of color-cube filters.
+//  Shared with the Photos editing extension.
 //
 //  Each 64³ color cube holds ~4 MB of float data, so the full catalog would cost ~140 MB if
 //  every cube stayed alive. Thumbnails therefore build cubes transiently, and only the few
@@ -15,6 +16,41 @@ import CoreImage
 @preconcurrency import PixelEnginePackage
 
 // MARK: - Catalog
+
+/// Where the bundled LUT images live: the app bundle, also when running inside an app extension
+/// (whose own bundle sits in the app's `PlugIns` folder).
+enum LUTResources {
+    static let bundle: Bundle = {
+        let main = Bundle.main
+        guard main.bundleURL.pathExtension == "appex" else { return main }
+        let appURL = main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
+        return Bundle(url: appURL) ?? main
+    }()
+}
+
+public struct FilterColorCubeInfo: Equatable, Sendable {
+    public let name: String
+    public let identifier: String
+    public let lutImage: String
+
+    public init(name: String, identifier: String, lutImage: String) {
+        self.name = name
+        self.identifier = identifier
+        self.lutImage = lutImage
+    }
+
+    /// Builds the color cube from the bundled LUT image (64³) or, for "My LUTs", from the imported
+    /// `.cube` file. Expensive (~4 MB): prefer `LUTCache`.
+    func getFilter() -> FilterColorCube? {
+        if CustomLUTEntry.id(from: identifier) != nil {
+            return CustomLUTStore.shared.makeCube(identifier: identifier)
+        }
+        guard let image = UIImage(named: lutImage, in: LUTResources.bundle, with: nil) else {
+            return nil
+        }
+        return FilterColorCube(name: name, identifier: identifier, lutImage: image, dimension: 64)
+    }
+}
 
 struct LUTCollectionInfo: Sendable {
     let name: String
