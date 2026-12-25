@@ -45,6 +45,9 @@ public struct FilterColorCubeInfo: Equatable, Sendable {
         if CustomLUTEntry.id(from: identifier) != nil {
             return CustomLUTStore.shared.makeCube(identifier: identifier)
         }
+        if PremiumLooks.pack(for: identifier) != nil {
+            return PremiumLooks.makeCube(identifier: identifier)
+        }
         guard let image = UIImage(named: lutImage, in: LUTResources.bundle, with: nil) else {
             return nil
         }
@@ -79,9 +82,12 @@ enum LUTCatalog {
         return LUTCollectionInfo(name: name, identifier: identifier, cubes: cubes)
     }
 
+    /// Free collections plus the premium packs (shown locked until purchased).
+    static let allCollections: [LUTCollectionInfo] = collections + PremiumLooks.packs.map(\.collection)
+
     static let infoByIdentifier: [String: FilterColorCubeInfo] = {
         var lookup: [String: FilterColorCubeInfo] = [:]
-        for collection in collections {
+        for collection in allCollections {
             for cube in collection.cubes { lookup[cube.identifier] = cube }
         }
         return lookup

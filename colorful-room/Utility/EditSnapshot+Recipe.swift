@@ -39,6 +39,11 @@ extension EditSnapshot {
             .flatMap { try? JSONDecoder().decode(FilterToneCurve.self, from: $0) }
             .flatMap { $0.isIdentity ? nil : $0 }
         maskTarget = recipe.maskTarget.flatMap(FilterMask.Target.init(rawValue:))
+        grainAmount = recipe.grainAmount
+        // Recipes saved before grain existed have no size (0): use the default.
+        grainSize = recipe.grainAmount > 0 ? recipe.grainSize : EditSnapshot().grainSize
+        lightLeakAmount = recipe.lightLeakAmount
+        lightLeakStyle = recipe.lightLeakStyle.flatMap(FilterLightLeak.Style.init(rawValue:)) ?? .amber
     }
 
     func write(to recipe: RecipeObject) {
@@ -67,5 +72,9 @@ extension EditSnapshot {
             .flatMap { try? JSONEncoder().encode($0) }
             .flatMap { String(data: $0, encoding: .utf8) }
         recipe.maskTarget = maskTarget?.rawValue
+        recipe.grainAmount = grainAmount
+        recipe.grainSize = grainSize
+        recipe.lightLeakAmount = lightLeakAmount
+        recipe.lightLeakStyle = lightLeakAmount > 0 ? lightLeakStyle.rawValue : nil
     }
 }

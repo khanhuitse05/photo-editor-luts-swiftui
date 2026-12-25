@@ -23,6 +23,8 @@ public enum Constants {
         FilterModel("Vignette", image: "vignette", edit: .vignette),
         FilterModel("Blur", image: "gaussianblur", edit: .gaussianBlur),
         FilterModel("Clarity", image: "clarity", edit: .clarity),
+        FilterModel("Grain", image: "grain", edit: .grain),
+        FilterModel("Light Leak", image: "lightleak", edit: .lightLeak),
         FilterModel("Apply To", image: "mask", edit: .mask),
     ]
 }

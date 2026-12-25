@@ -26,6 +26,7 @@ struct FilterMenuUI: View {
                 ScrollView(.horizontal, showsIndicators: false){
                     HStack(spacing: 8){
                         Spacer().frame(width: 0)
+                        AutoEnhanceButton()
                         ForEach(Constants.supportFilters, id: \.name) { filter in
                             ButtonView(action: filter)
                         }
@@ -78,6 +79,10 @@ struct FilterMenuUI: View {
                         CurvesControl()
                     case .mask:
                         MaskControl()
+                    case .grain:
+                        GrainControl()
+                    case .lightLeak:
+                        LightLeakControl()
                     case .none:
                         EmptyView()
                     }
@@ -114,5 +119,41 @@ struct FilterMenuUI: View {
             }
             
         }
+    }
+}
+
+/// One-tap "Auto": sets Curves, Highlights, Shadows and Saturation from Core Image's analysis.
+struct AutoEnhanceButton: View {
+
+    @Environment(PECtl.self) var shared: PECtl
+
+    var body: some View {
+        Button {
+            HapticManager.selection()
+            Task { await shared.autoEnhance() }
+        } label: {
+            VStack(spacing: 0) {
+                ZStack {
+                    if shared.isAutoEnhancing {
+                        ProgressView()
+                            .frame(width: DesignTokens.iconSizeMedium, height: DesignTokens.iconSizeMedium)
+                    } else {
+                        IconButton("auto", size: DesignTokens.iconSizeMedium)
+                            .foregroundStyle(Color.accentColor)
+                    }
+                }
+                Text("Auto")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .padding(.top)
+            }
+            .frame(minWidth: 75)
+            .padding(8)
+            .glassEffect(.regular.tint(Color.accentColor.opacity(0.25)).interactive(), in: .rect(cornerRadius: DesignTokens.cornerRadiusMedium))
+        }
+        .buttonStyle(.plain)
+        .disabled(shared.isAutoEnhancing)
+        .accessibilityLabel("Auto Enhance")
+        .accessibilityHint("Adjusts curves, highlights, shadows and saturation automatically. You can fine-tune them afterwards.")
     }
 }

@@ -48,8 +48,12 @@ struct ExportView: View {
                     preview
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .padding(16)
-                    controls
-                        .padding(.bottom, 16)
+                    ScrollView {
+                        controls
+                            .padding(.bottom, 16)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .frame(height: geometry.size.height * 0.48)
                 }
             }
         }
@@ -99,6 +103,40 @@ struct ExportView: View {
         }
     }
 
+    // MARK: - Extras (border / frame, watermark)
+
+    private var extrasControls: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Text("Border")
+                Spacer()
+                Picker("Border", selection: $exporter.decoration.border) {
+                    ForEach(ExportBorder.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
+                }
+                .pickerStyle(.menu)
+            }
+            if exporter.decoration.border != .none {
+                Picker("Border Color", selection: $exporter.decoration.borderColor) {
+                    ForEach(ExportBorderColor.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
+                }
+                .pickerStyle(.segmented)
+            }
+            Toggle("Watermark", isOn: $exporter.decoration.watermark)
+            if exporter.decoration.watermark {
+                TextField("Watermark text", text: $exporter.decoration.watermarkText)
+                    .textFieldStyle(.roundedBorder)
+                    .submitLabel(.done)
+                    .autocorrectionDisabled()
+            }
+        }
+        .font(.subheadline)
+        .padding()
+        .glassCard(cornerRadius: DesignTokens.cornerRadiusLarge)
+        .padding(.horizontal)
+        .animation(.easeInOut(duration: 0.2), value: exporter.decoration.border)
+        .animation(.easeInOut(duration: 0.2), value: exporter.decoration.watermark)
+    }
+
     // MARK: - Controls
 
     private var controls: some View {
@@ -137,6 +175,8 @@ struct ExportView: View {
             .padding()
             .glassCard(cornerRadius: DesignTokens.cornerRadiusLarge)
             .padding(.horizontal)
+
+            extrasControls
 
             HStack(spacing: 16) {
                 Button {

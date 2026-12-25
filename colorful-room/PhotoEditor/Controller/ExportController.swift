@@ -79,6 +79,14 @@ final class ExportController {
     var includeLocation: Bool = UserDefaults.standard.object(forKey: Keys.location) as? Bool ?? true {
         didSet { UserDefaults.standard.set(includeLocation, forKey: Keys.location) }
     }
+    /// Border / frame and watermark added on export.
+    var decoration: ExportDecoration = ExportController.savedDecoration() {
+        didSet {
+            guard oldValue != decoration else { return }
+            saveDecoration()
+            Task { await renderPreview() }
+        }
+    }
 
     var hasLocation: Bool { ImageEncoder.hasLocation(controller.originMetadata) }
     var isReady: Bool { finalImage != nil }
@@ -88,9 +96,35 @@ final class ExportController {
         static let quality = "export.quality"
         static let size = "export.size"
         static let location = "export.includeLocation"
+        static let border = "export.border"
+        static let borderColor = "export.borderColor"
+        static let watermark = "export.watermark"
+        static let watermarkText = "export.watermarkText"
     }
 
+    private static func savedDecoration() -> ExportDecoration {
+        let defaults = UserDefaults.standard
+        var decoration = ExportDecoration()
+        decoration.border = ExportBorder(rawValue: defaults.string(forKey: Keys.border) ?? "") ?? .none
+        decoration.borderColor = ExportBorderColor(rawValue: defaults.string(forKey: Keys.borderColor) ?? "") ?? .white
+        decoration.watermark = defaults.bool(forKey: Keys.watermark)
+        decoration.watermarkText = defaults.string(forKey: Keys.watermarkText) ?? decoration.watermarkText
+        return decoration
+    }
+
+    private func saveDecoration() {
+        let defaults = UserDefaults.standard
+        defaults.set(decoration.border.rawValue, forKey: Keys.border)
+        defaults.set(decoration.borderColor.rawValue, forKey: Keys.borderColor)
+        defaults.set(decoration.watermark, forKey: Keys.watermark)
+        defaults.set(decoration.watermarkText, forKey: Keys.watermarkText)
+    }
+
+    /// The edited photo at full resolution, before border and watermark.
     @ObservationIgnored private var finalImage: CIImage?
+    /// `finalImage` scaled to preview size.
+    @ObservationIgnored private var previewBase: CIImage?
+    @ObservationIgnored private var previewGeneration = 0
     @ObservationIgnored private var activeSaver: ImageSaver?
 
     private var controller: PECtl { PECtl.shared }
@@ -108,6 +142,10 @@ final class ExportController {
             return
         }
         let snapshot = EditSnapshot(filters: filters)
+        if let pack = PremiumLooks.pack(for: snapshot.lutIdentifier), !PremiumStore.shared.isUnlocked(pack) {
+            exportState = .error(String(localized: "This look uses \(pack.name), a premium pack. Unlock it from the LUT strip to export."))
+            return
+        }
         if snapshot.needsSubjectMask {
             // Full-resolution mask, computed in the background rather than during `apply`.
             _ = await SubjectMasker.prepareMask(for: source)
@@ -117,16 +155,28 @@ final class ExportController {
             return
         }
         finalImage = output
-        previewAspectRatio = source.extent.height > 0 ? source.extent.width / source.extent.height : 1
+        let decorated = ExportDecorator.decoratedSize(for: source.extent.size, border: decoration.border)
+        previewAspectRatio = decorated.height > 0 ? decorated.width / decorated.height : 1
+        previewBase = ImagePipeline.scaled(output, maxPixels: DesignTokens.previewMaxPixels)
+        await renderPreview()
+    }
 
-        let preview = ImagePipeline.scaled(output, maxPixels: DesignTokens.previewMaxPixels)
-        if let cg = await ImagePipeline.render(preview, extent: preview.extent, colorSpace: controller.renderColorSpace) {
+    /// Renders the preview with the current border and watermark (latest request wins).
+    private func renderPreview() async {
+        guard let previewBase else { return }
+        previewGeneration += 1
+        let generation = previewGeneration
+        let preview = ExportDecorator.decorate(previewBase, with: decoration)
+        if let cg = await ImagePipeline.render(preview, extent: preview.extent, colorSpace: controller.renderColorSpace),
+           generation == previewGeneration {
             previewImage = UIImage(cgImage: cg)
+            previewAspectRatio = preview.extent.height > 0 ? preview.extent.width / preview.extent.height : 1
         }
     }
 
     func resetExport() {
         finalImage = nil
+        previewBase = nil
         previewImage = nil
         exportState = .idle
         activeSaver = nil
@@ -144,10 +194,12 @@ final class ExportController {
             quality.compressionQuality,
             controller.originMetadata,
             includeLocation,
-            controller.renderColorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!
+            controller.renderColorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!,
+            decoration
         ))
         return await Task.detached(priority: .userInitiated) { () -> Foundation.Data? in
-            let (image, maxPixels, format, quality, metadata, includeLocation, colorSpace) = job.value
+            let (edited, maxPixels, format, quality, metadata, includeLocation, colorSpace, decoration) = job.value
+            let image = ExportDecorator.decorate(edited, with: decoration)
             let sized = maxPixels.map { ImagePipeline.scaled(image, maxPixels: $0) } ?? image
             guard let cg = sharedContext.createCGImage(sized, from: sized.extent, format: .RGBA8, colorSpace: colorSpace) else {
                 return nil

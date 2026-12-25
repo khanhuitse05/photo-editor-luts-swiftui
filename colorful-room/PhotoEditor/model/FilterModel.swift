@@ -27,6 +27,8 @@ public enum EditMenu: Sendable {
     case white_balance
     case curves
     case mask
+    case grain
+    case lightLeak
 }
 
 public struct FilterModel: Sendable, Equatable {

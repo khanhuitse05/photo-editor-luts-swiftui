@@ -117,6 +117,7 @@ final class CustomLUTLibrary {
         if FavoritesManager.shared.isFavorite(identifier) {
             FavoritesManager.shared.toggleFavorite(identifier)
         }
+        RecentLUTsManager.shared.remove(identifier)
         didChange()
     }
 

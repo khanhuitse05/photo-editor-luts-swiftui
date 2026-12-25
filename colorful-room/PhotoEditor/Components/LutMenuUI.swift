@@ -24,6 +24,14 @@ struct LutMenuUI: View {
     @State private var renamingLUT: LUTPreview? = nil
     @State private var renameText = ""
     @State private var deletingLUT: LUTPreview? = nil
+    /// Premium pack shown after tapping one of its locked LUTs, and the LUT to apply once unlocked.
+    @State private var paywall: PaywallRequest? = nil
+
+    private struct PaywallRequest: Identifiable {
+        let pack: PremiumPack
+        let lutIdentifier: String
+        var id: String { lutIdentifier }
+    }
 
     private struct ScrollRequest: Equatable {
         let targetID: String
@@ -31,6 +39,7 @@ struct LutMenuUI: View {
     }
 
     private var favManager: FavoritesManager { FavoritesManager.shared }
+    private var recents: RecentLUTsManager { RecentLUTsManager.shared }
     private var library: CustomLUTLibrary { CustomLUTLibrary.shared }
     
     /// Gather all cube previews from all collections that match the given identifiers.
@@ -42,10 +51,22 @@ struct LutMenuUI: View {
             .filter { favorites.contains($0.identifier) }
     }
 
+    /// Recently applied LUTs that still exist, in the strip's display order.
+    private var recentCubes: [LUTPreview] {
+        let previews = Dictionary(
+            shared.lutsCtrl.collections.flatMap { $0.cubePreviews }.map { ($0.identifier, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        return recents.displayed.compactMap { previews[$0] }
+    }
+
     private var visibleCategoryKeys: [String] {
         var keys: [String] = [""]
         if !favoriteCubes.isEmpty {
             keys.append("favorites")
+        }
+        if !recentCubes.isEmpty {
+            keys.append("recent")
         }
         for collection in shared.lutsCtrl.collections where !collection.cubePreviews.isEmpty {
             keys.append(collection.identifier)
@@ -96,6 +117,22 @@ struct LutMenuUI: View {
                                     }
                                 }
 
+                                // Recently used
+                                if !recentCubes.isEmpty {
+                                    HStack(spacing: 12) {
+                                        lutDivider
+                                        ForEach(recentCubes) { cube in
+                                            lutButton(cube)
+                                        }
+                                    }
+                                    .id("recent")
+                                    .onGeometryChange(for: CGFloat.self) { proxy in
+                                        proxy.frame(in: .named("lutScroll")).minX
+                                    } action: { minX in
+                                        updateSectionMinX(key: "recent", minX: minX)
+                                    }
+                                }
+
                                 // cube by collections
                                 ForEach(shared.lutsCtrl.collections, id: \.identifier) { collection in
                                     if !collection.cubePreviews.isEmpty {
@@ -143,6 +180,11 @@ struct LutMenuUI: View {
                         }
                     }
                 }
+                if !shared.lutsCtrl.currentCube.isEmpty {
+                    LUTIntensityRow()
+                        .padding(.horizontal)
+                        .padding(.top, 6)
+                }
                 Spacer()
                 ScrollViewReader { categoryReader in
                     ScrollView(.horizontal, showsIndicators: false){
@@ -153,6 +195,9 @@ struct LutMenuUI: View {
 
                             if !favoriteCubes.isEmpty {
                                 collectionButtonView(key: "favorites", name: "Favorites")
+                            }
+                            if !recentCubes.isEmpty {
+                                collectionButtonView(key: "recent", name: "Recent")
                             }
                             //
                             ForEach(shared.lutsCtrl.collections, id: \.identifier) { collection in
@@ -171,9 +216,6 @@ struct LutMenuUI: View {
                 }
                 .padding(.bottom, 8)
             }
-            if(self.shared.lutsCtrl.editingLut){
-                LutMenuUIEdit()
-            }
         }
         .fileImporter(
             isPresented: $showLUTImporter,
@@ -182,6 +224,14 @@ struct LutMenuUI: View {
         ) { result in
             guard case .success(let urls) = result else { return }
             Task { await importLUTs(urls) }
+        }
+        .sheet(item: $paywall) { request in
+            PremiumPackSheet(pack: request.pack) {
+                guard let filter = LUTCache.shared.cube(identifier: request.lutIdentifier) else { return }
+                shared.didReceive(action: PECtlAction.applyFilter({ $0.colorCube = filter }))
+                RecentLUTsManager.shared.record(request.lutIdentifier)
+            }
+            .presentationDetents([.medium, .large])
         }
         .alert("Rename LUT", isPresented: Binding(get: { renamingLUT != nil }, set: { if !$0 { renamingLUT = nil } })) {
             TextField("Name", text: $renameText)
@@ -209,7 +259,11 @@ struct LutMenuUI: View {
 
     @ViewBuilder
     private func lutButton(_ cube: LUTPreview) -> some View {
-        if library.isCustom(cube.identifier) {
+        if PremiumStore.shared.isLocked(cube.identifier), let pack = PremiumLooks.pack(for: cube.identifier) {
+            LUTButton(cube: cube, onLockedTap: {
+                paywall = PaywallRequest(pack: pack, lutIdentifier: cube.identifier)
+            })
+        } else if library.isCustom(cube.identifier) {
             LUTButton(
                 cube: cube,
                 onRename: {
@@ -320,45 +374,55 @@ struct LutMenuUILoading: View{
     }
 }
 
-///
-struct LutMenuUIEdit: View{
-    
+/// Intensity of the applied LUT, shown right under the LUT strip. Dragging previews live; lifting the
+/// finger records one undo step.
+struct LUTIntensityRow: View {
+
     @Environment(PECtl.self) var shared: PECtl
-    
-    var body: some View{
-        VStack{
-            Spacer()
-            ColorCubeControl()
-                .padding()
-            Spacer()
-            HStack{
-                Button(action: {
-                    self.shared.didReceive(action: PECtlAction.revert)
-                    self.shared.lutsCtrl.onSetEditingMode(false)
-                }){
-                    Image(systemName: "xmark")
-                }
-                .buttonStyle(.glass)
-                .accessibilityLabel("Cancel")
-                .accessibilityHint("Reverts the LUT intensity change")
-                Spacer()
-                Text(self.shared.editState.currentEdit.filters.colorCube?.name ?? "Lut")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button(action: {
-                    self.shared.didReceive(action: PECtlAction.commit)
-                    self.shared.lutsCtrl.onSetEditingMode(false)
-                }){
-                    Image(systemName: "checkmark")
-                }
-                .buttonStyle(.glass)
-                .accessibilityLabel("Apply")
-                .accessibilityHint("Applies the LUT intensity change")
-            }
-            .padding(.horizontal)
-            .padding(.bottom, 8)
+    @State private var amount: Double = 1
+
+    /// Intensity currently in the edit (follows undo / redo / recipes).
+    private var appliedAmount: Double {
+        _ = shared.previewImage // re-evaluate whenever the edit is re-rendered
+        return shared.editState?.currentEdit.filters.colorCube?.amount ?? 1
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text("Intensity")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            CustomSlider(
+                value: Binding(get: { amount }, set: { amount = $0; setAmount($0) }),
+                defaultValue: 1,
+                range: (0, 1),
+                onEditingEnded: { shared.didReceive(action: .commit) }
+            )
+            .frame(height: 28)
+            Text("\(Int((amount * 100).rounded()))")
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .frame(width: 30, alignment: .trailing)
         }
-        .glassCard(cornerRadius: 20)
+        .onAppear { amount = appliedAmount }
+        .onChange(of: appliedAmount) { _, value in amount = value }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("LUT intensity")
+        .accessibilityValue("\(Int((amount * 100).rounded())) percent")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: amount = min(1, amount + 0.05)
+            case .decrement: amount = max(0, amount - 0.05)
+            @unknown default: return
+            }
+            setAmount(amount)
+            shared.didReceive(action: .commit)
+        }
+    }
+
+    private func setAmount(_ value: Double) {
+        guard let filter = shared.editState?.currentEdit.filters.colorCube else { return }
+        let clone = FilterColorCube(name: filter.name, identifier: filter.identifier, filter: filter.filter, amount: value)
+        shared.didReceive(action: .setFilter { $0.colorCube = clone })
     }
 }

@@ -58,6 +58,11 @@ class PECtl {
         didSet { if oldValue != showsMaskOverlay { requestRender() } }
     }
 
+    /// True while "Auto" analyses the photo.
+    var isAutoEnhancing = false
+    /// Set when "Auto" has nothing to suggest; shown as an alert.
+    var autoEnhanceMessage: String?
+
     var currentRecipe: RecipeObject?
     var currentFilter: FilterModel = FilterModel.noneFilterModel
 
@@ -75,10 +80,17 @@ class PECtl {
     // MARK: - Loading
 
     /// Starts a new editing session for `image`.
-    func setImage(image: UIImage, metadata: [String: Any]? = nil) {
+    /// `snapshot`: edits to start from (e.g. the look a photo was shot with).
+    func setImage(image: UIImage, metadata: [String: Any]? = nil, snapshot: EditSnapshot? = nil) {
         beginSession(image: image, metadata: metadata)
         let source = convertUItoCI(from: image)
-        Task { await prepare(source: source, filters: nil) }
+        Task {
+            await prepare(
+                source: source,
+                filters: snapshot.map { $0.filtersUpdate() },
+                needsMask: snapshot?.needsSubjectMask ?? false
+            )
+        }
     }
 
     /// Re-opens a saved session: same photo, crop and adjustments.
@@ -112,10 +124,11 @@ class PECtl {
         originMetadata = metadata
         renderColorSpace = ImagePipeline.renderColorSpace(for: image)
         cropperCtrl = CropperController()
-        lutsCtrl.editingLut = false
+        RecentLUTsManager.shared.refreshDisplayOrder()
         lutsCtrl.selectCube("")
         showsMaskOverlay = false
         maskMessage = nil
+        autoEnhanceMessage = nil
         editState = nil
         previewImage = nil
         originalPreview = nil
@@ -267,6 +280,25 @@ class PECtl {
             guard await prepareSubjectMask() != .cancelled else { return }
         }
         didReceive(action: .applySnapshot(snapshot))
+    }
+
+    // MARK: - Auto-enhance
+
+    /// Analyses the photo and sets Curves, Highlights, Shadows and Saturation to Core Image's
+    /// suggestions as one undoable step. Every other edit (LUT, HSL…) is kept.
+    func autoEnhance() async {
+        guard !isAutoEnhancing, let source = editState?.originalPreviewImage else { return }
+        let generation = prepareGeneration
+        isAutoEnhancing = true
+        let suggestion = await AutoEnhancer.suggest(for: source)
+        isAutoEnhancing = false
+        guard generation == prepareGeneration, editState != nil else { return }
+        guard !suggestion.isEmpty else {
+            autoEnhanceMessage = String(localized: "This photo already looks balanced, so Auto didn't change anything.")
+            return
+        }
+        HapticManager.notification(.success)
+        didReceive(action: .applyFilter { suggestion.apply(to: &$0) })
     }
 
     // MARK: - Subject masking

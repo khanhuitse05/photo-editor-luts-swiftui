@@ -38,6 +38,12 @@ struct EditSnapshot: Codable, Equatable, Sendable {
     var curves: FilterToneCurve?
     /// Limits the edits to the subject or the background; nil for the whole photo.
     var maskTarget: FilterMask.Target?
+    /// Film grain strength (0 = off) and size (0 fine … 1 coarse).
+    var grainAmount: Double = 0
+    var grainSize: Double = 0.5
+    /// Light leak strength (0 = off) and look.
+    var lightLeakAmount: Double = 0
+    var lightLeakStyle: FilterLightLeak.Style = .amber
 
     init() {}
 
@@ -48,6 +54,9 @@ struct EditSnapshot: Codable, Equatable, Sendable {
         if normalized.curves?.isIdentity == true { normalized.curves = nil }
         // A mask on its own changes nothing: it only limits where the other edits apply.
         normalized.maskTarget = nil
+        // Grain size and leak style mean nothing while their strength is zero.
+        if normalized.grainAmount == 0 { normalized.grainSize = EditSnapshot().grainSize }
+        if normalized.lightLeakAmount == 0 { normalized.lightLeakStyle = EditSnapshot().lightLeakStyle }
         return normalized == EditSnapshot()
     }
 
@@ -82,6 +91,10 @@ struct EditSnapshot: Codable, Equatable, Sendable {
         hls = HLSCoding.encode(filters.hls?.inputShift)
         curves = filters.curves.flatMap { $0.isIdentity ? nil : $0 }
         maskTarget = filters.mask?.target
+        grainAmount = filters.grain?.amount ?? 0
+        grainSize = filters.grain?.size ?? 0.5
+        lightLeakAmount = filters.lightLeak?.amount ?? 0
+        lightLeakStyle = filters.lightLeak?.style ?? .amber
     }
 
     /// Returns a mutation that replaces every supported filter with this snapshot's values.
@@ -154,6 +167,8 @@ struct EditSnapshot: Codable, Equatable, Sendable {
 
         let curves = self.curves.flatMap { $0.isIdentity ? nil : $0 }
         let mask = maskTarget.map(FilterMask.init(target:))
+        let grain = grainAmount > 0 ? FilterGrain(amount: grainAmount, size: grainSize) : nil
+        let lightLeak = lightLeakAmount > 0 ? FilterLightLeak(amount: lightLeakAmount, style: lightLeakStyle) : nil
 
         return {
             $0.contrast = contrast
@@ -173,14 +188,28 @@ struct EditSnapshot: Codable, Equatable, Sendable {
             $0.hls = hlsFilter
             $0.curves = curves
             $0.mask = mask
+            $0.grain = grain
+            $0.lightLeak = lightLeak
         }
     }
 
     /// Applies this snapshot to `image` (full resolution) and returns the lazily-evaluated result,
     /// cropped back to the source extent (blur produces an infinite extent).
-    func apply(to image: CIImage) -> CIImage? {
+    /// The filters for this snapshot, for rendering many images (e.g. video frames) with one setup.
+    func makeFilters() -> EditingStack.Edit.Filters {
+        var filters = EditingStack.Edit.Filters()
+        filtersUpdate()(&filters)
+        return filters
+    }
+
+    /// `grainSeed` moves the grain pattern (e.g. per video frame).
+    func apply(to image: CIImage, grainSeed: Double = 0) -> CIImage? {
         let stack = EditingStack(source: StaticImageSource(source: image), previewSize: nil, screenScale: 1)
-        stack.set(filters: filtersUpdate())
+        let update = filtersUpdate()
+        stack.set(filters: {
+            update(&$0)
+            if grainSeed != 0 { $0.grain?.seed = grainSeed }
+        })
         return stack.previewImage?.cropped(to: image.extent)
     }
 
@@ -190,7 +219,8 @@ struct EditSnapshot: Codable, Equatable, Sendable {
         case contrast, saturation, exposure, highlights, shadows, temperature, gaussianBlur,
              vignette, fade, whiteBalanceTemperature, whiteBalanceTint, lutIdentifier, lutAmount,
              colorValueSaturation, colorValueBrightness, colorValueContrast, sharpenSharpness,
-             sharpenRadius, unsharpMaskIntensity, unsharpMaskRadius, hls, curves, maskTarget
+             sharpenRadius, unsharpMaskIntensity, unsharpMaskRadius, hls, curves, maskTarget,
+             grainAmount, grainSize, lightLeakAmount, lightLeakStyle
     }
 
     init(from decoder: Decoder) throws {
@@ -220,6 +250,11 @@ struct EditSnapshot: Codable, Equatable, Sendable {
         curves = try? c.decodeIfPresent(FilterToneCurve.self, forKey: .curves)
         // Unknown targets from a newer version fall back to the whole photo.
         maskTarget = (try? c.decodeIfPresent(String.self, forKey: .maskTarget)).flatMap(FilterMask.Target.init(rawValue:))
+        grainAmount = try c.decodeIfPresent(Double.self, forKey: .grainAmount) ?? d.grainAmount
+        grainSize = try c.decodeIfPresent(Double.self, forKey: .grainSize) ?? d.grainSize
+        lightLeakAmount = try c.decodeIfPresent(Double.self, forKey: .lightLeakAmount) ?? d.lightLeakAmount
+        lightLeakStyle = (try? c.decodeIfPresent(String.self, forKey: .lightLeakStyle))
+            .flatMap(FilterLightLeak.Style.init(rawValue:)) ?? d.lightLeakStyle
     }
 
     func encode(to encoder: Encoder) throws {
@@ -247,5 +282,9 @@ struct EditSnapshot: Codable, Equatable, Sendable {
         try c.encode(hls, forKey: .hls)
         try c.encodeIfPresent(curves, forKey: .curves)
         try c.encodeIfPresent(maskTarget?.rawValue, forKey: .maskTarget)
+        try c.encode(grainAmount, forKey: .grainAmount)
+        try c.encode(grainSize, forKey: .grainSize)
+        try c.encode(lightLeakAmount, forKey: .lightLeakAmount)
+        try c.encode(lightLeakStyle.rawValue, forKey: .lightLeakStyle)
     }
 }

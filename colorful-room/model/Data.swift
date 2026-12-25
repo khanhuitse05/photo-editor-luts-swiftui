@@ -31,7 +31,7 @@ final class Data {
             identifier: Self.myLUTsIdentifier,
             cubeInfos: CustomLUTLibrary.shared.cubeInfos
         )
-        builtIn = LUTCatalog.collections.map(Collection.init(info:))
+        builtIn = LUTCatalog.allCollections.map(Collection.init(info:))
     }
 
     /// Looks up a LUT by identifier (cached; safe to call repeatedly).

@@ -14,6 +14,7 @@ struct colorful_roomApp: App {
     init() {
         MetalDriverCompatibility.install()
         SubjectMasker.install()
+        PremiumStore.shared.start()
     }
 
     var body: some Scene {

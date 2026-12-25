@@ -79,9 +79,17 @@ struct PhotoExtensionView: View {
             Picker("Tool", selection: $tab) {
                 Text("Looks").tag(Tab.looks)
                 Text("Adjust").tag(Tab.adjust)
-                Text("Apply To").tag(Tab.applyTo)
+                if !model.isMotion {
+                    Text("Apply To").tag(Tab.applyTo)
+                }
             }
             .pickerStyle(.segmented)
+
+            if model.isMotion {
+                Text("The look is applied to every frame.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
 
             switch tab {
             case .looks: looks

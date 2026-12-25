@@ -48,6 +48,9 @@ struct IconButton: View {
         case "fade": return "slider.horizontal.below.rectangle"
         case "curves": return "point.bottomleft.forward.to.point.topright.scurvepath"
         case "mask": return "person.and.background.dotted"
+        case "grain": return "circle.grid.cross"
+        case "lightleak": return "sun.haze"
+        case "auto": return "wand.and.sparkles"
         default: return "slider.horizontal.3"
         }
     }

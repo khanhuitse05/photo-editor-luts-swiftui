@@ -30,6 +30,8 @@ enum LookLUTExporter {
         s.highlights = 0
         s.shadows = 0
         s.maskTarget = nil
+        s.grainAmount = 0
+        s.lightLeakAmount = 0
         return s
     }
 
@@ -43,53 +45,14 @@ enum LookLUTExporter {
         if snapshot.vignette != 0 { names.append(String(localized: "Vignette")) }
         if snapshot.gaussianBlur != 0 { names.append(String(localized: "Blur")) }
         if snapshot.maskTarget != nil { names.append(String(localized: "Apply To")) }
+        if snapshot.grainAmount != 0 { names.append(String(localized: "Grain")) }
+        if snapshot.lightLeakAmount != 0 { names.append(String(localized: "Light Leak")) }
         return names
     }
 
-    /// Float precision so the baked LUT doesn't pick up half-float banding.
-    private static let context = CIContext(options: [
-        .workingFormat: CIFormat.RGBAf,
-        .cacheIntermediates: false,
-    ])
-
     /// Renders the look into a `size`³ table (r, g, b, 1 per entry, red fastest). Safe from any thread.
     static func table(for snapshot: EditSnapshot, size: Int = defaultSize) -> [Float]? {
-        guard size >= 2, let sRGB = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
-        let look = colorOnly(snapshot)
-
-        // Lattice image: one row per (blue, green) pair, red along the row.
-        let width = size, height = size * size
-        let last = Float(size - 1)
-        var lattice = [Float](repeating: 1, count: width * height * 4)
-        for b in 0..<size {
-            for g in 0..<size {
-                for r in 0..<size {
-                    let o = ((b * size + g) * size + r) * 4
-                    lattice[o] = Float(r) / last
-                    lattice[o + 1] = Float(g) / last
-                    lattice[o + 2] = Float(b) / last
-                }
-            }
-        }
-        let rowBytes = width * 4 * MemoryLayout<Float>.size
-        let input = CIImage(
-            bitmapData: lattice.withUnsafeBufferPointer { Foundation.Data(buffer: $0) },
-            bytesPerRow: rowBytes,
-            size: CGSize(width: width, height: height),
-            format: .RGBAf,
-            colorSpace: sRGB
-        )
-        guard let output = look.apply(to: input) else { return nil }
-
-        var result = [Float](repeating: 0, count: width * height * 4)
-        context.render(output, toBitmap: &result, rowBytes: rowBytes, bounds: input.extent, format: .RGBAf, colorSpace: sRGB)
-        for i in stride(from: 0, to: result.count, by: 4) {
-            result[i] = min(max(result[i], 0), 1)
-            result[i + 1] = min(max(result[i + 1], 0), 1)
-            result[i + 2] = min(max(result[i + 2], 0), 1)
-            result[i + 3] = 1
-        }
-        return result
+        LookLattice.table(for: colorOnly(snapshot), size: size)
     }
 
     /// The look as `.cube` text. Safe from any thread.

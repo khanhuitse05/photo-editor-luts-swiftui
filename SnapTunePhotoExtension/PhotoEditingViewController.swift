@@ -5,6 +5,7 @@
 //  Photos editing extension: apply SnapTune looks from inside the Photos app. Edits are stored as
 //  `PHAdjustmentData` (an encoded `EditSnapshot`), so they stay non-destructive: reopening the photo
 //  restores the sliders, and Photos can revert to the original at any time.
+//  Live Photos keep their motion (every frame is graded) and videos are re-exported with the look.
 //
 
 import UIKit
@@ -13,6 +14,7 @@ import Photos
 import PhotosUI
 import CoreImage
 import UniformTypeIdentifiers
+import AVFoundation
 import os
 
 private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "SnapTunePhotoExtension", category: "PhotoEditing")
@@ -21,6 +23,14 @@ final class PhotoEditingViewController: UIViewController {
 
     private let model = PhotoExtensionModel()
     private var input: PHContentEditingInput?
+    private var media: Media = .photo
+
+    /// What is being edited.
+    enum Media {
+        case photo
+        case livePhoto
+        case video
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -43,6 +53,29 @@ final class PhotoEditingViewController: UIViewController {
     enum RenderError: Error {
         case unreadableInput
         case renderFailed
+    }
+
+    /// Grades every frame of a Live Photo (and its still) and writes it to `output`.
+    nonisolated static func renderLivePhoto(_ input: PHContentEditingInput, snapshot: EditSnapshot) async throws -> PHContentEditingOutput {
+        guard let context = PHLivePhotoEditingContext(livePhotoEditingInput: input) else { throw RenderError.unreadableInput }
+        let output = PHContentEditingOutput(contentEditingInput: input)
+        output.adjustmentData = PhotoAdjustment.adjustmentData(for: snapshot)
+        let filters = UncheckedSendable(VideoLookRenderer.motionLook(snapshot).makeFilters())
+        context.frameProcessor = { frame, _ in
+            VideoLookRenderer.render(frame.image, filters: filters.value, time: frame.time.seconds)
+        }
+        try await context.saveLivePhoto(to: output, options: nil)
+        return output
+    }
+
+    /// Re-exports a video with the look applied to every frame.
+    nonisolated static func renderVideo(_ input: PHContentEditingInput, snapshot: EditSnapshot) async throws -> PHContentEditingOutput {
+        guard let asset = input.audiovisualAsset else { throw RenderError.unreadableInput }
+        let output = PHContentEditingOutput(contentEditingInput: input)
+        output.adjustmentData = PhotoAdjustment.adjustmentData(for: snapshot)
+        let url = try output.renderedContentURL(for: .quickTimeMovie)
+        try await VideoLookRenderer.export(asset, snapshot: snapshot, to: url) { _ in }
+        return output
     }
 
     /// `render`, logging failures (Photos then reports that the edit couldn't be saved).
@@ -102,10 +135,26 @@ final class PhotoEditingViewController: UIViewController {
 private struct FinishJob: @unchecked Sendable {
     let input: PHContentEditingInput
     let snapshot: EditSnapshot
+    let media: PhotoEditingViewController.Media
     let completion: (PHContentEditingOutput?) -> Void
 
     func run() {
-        completion(PhotoEditingViewController.renderOutput(input, snapshot: snapshot))
+        switch media {
+        case .photo:
+            completion(PhotoEditingViewController.renderOutput(input, snapshot: snapshot))
+        case .livePhoto, .video:
+            Task.detached(priority: .userInitiated) {
+                do {
+                    let output = media == .video
+                        ? try await PhotoEditingViewController.renderVideo(input, snapshot: snapshot)
+                        : try await PhotoEditingViewController.renderLivePhoto(input, snapshot: snapshot)
+                    completion(output)
+                } catch {
+                    logger.error("Rendering the edited \(media == .video ? "video" : "Live Photo", privacy: .public) failed: \(String(describing: error), privacy: .public)")
+                    completion(nil)
+                }
+            }
+        }
     }
 }
 
@@ -119,9 +168,16 @@ extension PhotoEditingViewController: PHContentEditingController {
 
     func startContentEditing(with contentEditingInput: PHContentEditingInput, placeholderImage: UIImage) {
         input = contentEditingInput
+        if contentEditingInput.mediaType == .video {
+            media = .video
+        } else if contentEditingInput.livePhoto != nil {
+            media = .livePhoto
+        } else {
+            media = .photo
+        }
         let snapshot = contentEditingInput.adjustmentData.flatMap(PhotoAdjustment.snapshot(from:)) ?? EditSnapshot()
         let image = contentEditingInput.displaySizeImage ?? placeholderImage
-        model.start(image: image, snapshot: snapshot)
+        model.start(image: image, snapshot: snapshot, isMotion: media != .photo)
     }
 
     func finishContentEditing(completionHandler: @escaping (PHContentEditingOutput?) -> Void) {
@@ -130,7 +186,7 @@ extension PhotoEditingViewController: PHContentEditingController {
             return
         }
         model.isSaving = true
-        let job = FinishJob(input: input, snapshot: model.snapshot, completion: completionHandler)
+        let job = FinishJob(input: input, snapshot: model.snapshot, media: media, completion: completionHandler)
         DispatchQueue.global(qos: .userInitiated).async {
             job.run()
         }

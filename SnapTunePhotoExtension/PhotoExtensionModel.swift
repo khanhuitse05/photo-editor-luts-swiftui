@@ -25,6 +25,8 @@ final class PhotoExtensionModel {
     private(set) var preview: UIImage?
     private(set) var original: UIImage?
     var isSaving = false
+    /// Editing a video or Live Photo: "Apply To" isn't offered (it would need Vision on every frame).
+    private(set) var isMotion = false
     private(set) var isFindingSubject = false
     var maskMessage: String?
 
@@ -41,7 +43,10 @@ final class PhotoExtensionModel {
 
     // MARK: - Session
 
-    func start(image: UIImage, snapshot: EditSnapshot) {
+    func start(image: UIImage, snapshot: EditSnapshot, isMotion: Bool = false) {
+        self.isMotion = isMotion
+        var snapshot = snapshot
+        if isMotion { snapshot.maskTarget = nil }
         original = image
         let ci = ImagePipeline.scaled(convertUItoCI(from: image), maxPixels: 2048)
         source = ci

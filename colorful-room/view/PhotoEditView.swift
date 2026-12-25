@@ -18,6 +18,13 @@ struct PhotoEditView: View {
     @State private var showBatchEdit = false
     @State private var showHistory = false
     @State private var loadError: String?
+    @State private var videoLook: VideoLookRequest?
+
+    private struct VideoLookRequest: Identifiable {
+        let id = UUID()
+        let snapshot: EditSnapshot
+        let name: String
+    }
     @Environment(PECtl.self) var shared: PECtl
 
     var body: some View {
@@ -53,6 +60,20 @@ struct PhotoEditView: View {
                             .disabled(!EditClipboard.shared.hasEdits || shared.isPreparing)
 
                             shareLookSection
+
+                            Section {
+                                Button {
+                                    if let snapshot = shared.currentSnapshot {
+                                        videoLook = VideoLookRequest(
+                                            snapshot: snapshot,
+                                            name: shared.currentRecipe?.recipeName ?? String(localized: "SnapTune Look")
+                                        )
+                                    }
+                                } label: {
+                                    Label("Apply Look to Video…", systemImage: "film")
+                                }
+                                .disabled(shared.currentSnapshot == nil)
+                            }
                         } label: {
                             Label("Copy, Paste & Share Edits", systemImage: "doc.on.clipboard")
                         }
@@ -97,6 +118,9 @@ struct PhotoEditView: View {
                 BatchEditView()
                     .environment(shared)
             }
+            .fullScreenCover(item: $videoLook) { request in
+                VideoLookView(snapshot: request.snapshot, lookName: request.name)
+            }
             .sheet(isPresented: $showHistory) {
                 RecentEditsView { entry in
                     Task { await openRecent(entry) }
@@ -111,6 +135,11 @@ struct PhotoEditView: View {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(shared.maskMessage ?? "")
+            }
+            .alert("Auto Enhance", isPresented: Binding(get: { shared.autoEnhanceMessage != nil }, set: { if !$0 { shared.autoEnhanceMessage = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(shared.autoEnhanceMessage ?? "")
             }
             .onDisappear {
                 // Leaving the editor (back to home): keep this session in Recent Edits.

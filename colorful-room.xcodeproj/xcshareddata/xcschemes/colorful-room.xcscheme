@@ -71,5 +71,8 @@
             ReferencedContainer = "container:colorful-room.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
+      <StoreKitConfigurationFileReference
+         identifier = "../../colorful-room/SnapTune.storekit">
+      </StoreKitConfigurationFileReference>
    </LaunchAction>
 </Scheme>

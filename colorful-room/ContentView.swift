@@ -8,6 +8,7 @@
 
 import SwiftUI
 import PhotosUI
+import UniformTypeIdentifiers
 
 struct ContentView: View {
 
@@ -16,6 +17,7 @@ struct ContentView: View {
     @State private var isLoadingPhoto = false
     @State private var loadError: String?
     @State private var showImageEdit = false
+    @State private var showCamera = false
 
 
     var body: some View {
@@ -70,7 +72,18 @@ struct ContentView: View {
             case RecipeFile.fileExtension:
                 Task { await importOpenedRecipe(url) }
             default:
-                break
+                // Photos shared from Files ("Open in SnapTune") go straight to the editor.
+                if UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true {
+                    Task { await openSharedPhoto(url) }
+                }
+            }
+        }
+        .onChange(of: AppNavigation.shared.editorRequest) { _, _ in
+            showImageEdit = true
+        }
+        .fullScreenCover(isPresented: $showCamera) {
+            CameraView { photo, look in
+                AppNavigation.shared.openEditor(with: photo, snapshot: look.isIdentity ? nil : look)
             }
         }
         .alert(
@@ -106,6 +119,18 @@ struct ContentView: View {
     private func importOpenedRecipe(_ url: URL) async {
         await recipes.importRecipes(from: [url])
         removeFromInbox(url)
+    }
+
+    private func openSharedPhoto(_ url: URL) async {
+        let accessing = url.startAccessingSecurityScopedResource()
+        let data = try? Foundation.Data(contentsOf: url)
+        if accessing { url.stopAccessingSecurityScopedResource() }
+        removeFromInbox(url)
+        guard let data, let photo = await PhotoImporter.decode(data) else {
+            loadError = String(localized: "This photo format isn't supported.")
+            return
+        }
+        AppNavigation.shared.openEditor(with: photo)
     }
 
     /// Files handed over by other apps are copied into Documents/Inbox: we keep our own copy.
@@ -197,6 +222,19 @@ struct ContentView: View {
                 .padding(.horizontal, 30)
                 .accessibilityLabel("Choose Your Picture")
                 .accessibilityHint("Opens the photo library to select a picture to edit")
+
+                Button {
+                    showCamera = true
+                } label: {
+                    Label("Shoot with a Look", systemImage: "camera.filters")
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Color.white)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 10)
+                }
+                .glassEffect(.regular.interactive(), in: Capsule())
+                .accessibilityHint("Opens the camera with a live LUT preview")
 
                 // Continue Editing button
                 if RecentEditsManager.shared.hasRecent {

@@ -70,6 +70,8 @@ struct CustomSlider: View {
     var range: (Double, Double) = (0, 1)
     var knobDiameter: CGFloat = 20
     var dotDiameter: CGFloat = 5
+    /// Called when the user lifts their finger (or double-taps to reset).
+    var onEditingEnded: (() -> Void)? = nil
 
     /// Fraction of the range within which the value snaps to the default (with a haptic tick).
     private let snapFraction = 0.02
@@ -98,10 +100,12 @@ struct CustomSlider: View {
                         value = defaultValue
                         HapticManager.impact(.light)
                         lastTapEnd = .distantPast
+                        onEditingEnded?()
                         return
                     }
                     lastTapEnd = isTap ? Date() : .distantPast
                     updateValue(location: gesture.location.x, travel: travel)
+                    onEditingEnded?()
                 }
             
             ZStack(alignment: .leading) {

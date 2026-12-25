@@ -230,10 +230,21 @@ extension EditingStack {
             public var hls:FilterHLS?
             /// RGB + per-channel tone curves.
             public var curves: FilterToneCurve?
+            /// Analog light leaks, screened over the edges of the frame.
+            public var lightLeak: FilterLightLeak?
+            /// Film grain; applied after every color edit so the LUT doesn't tint it.
+            public var grain: FilterGrain?
             /// Limits every edit to the subject or the background. Always applied last.
             public var mask: FilterMask?
             
             public init() {}
+
+            /// Runs every filter over `image` (the unedited source), e.g. for a video frame.
+            public func apply(to image: CIImage) -> CIImage {
+                makeFilters().reduce(image) { result, filter in
+                    filter.apply(to: result, sourceImage: image)
+                }
+            }
             
             func makeFilters() -> [Filtering] {
                 return ([
@@ -260,6 +271,10 @@ extension EditingStack {
                     highlightShadowTint,
                     hls,
                     whiteBalance,
+
+                    // Analog effects
+                    lightLeak,
+                    grain,
                     
                     // Blends the result back over the source outside the mask
                     mask,

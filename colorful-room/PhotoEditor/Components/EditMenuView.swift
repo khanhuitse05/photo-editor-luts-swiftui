@@ -18,8 +18,7 @@ struct EditMenuView: View {
     var body: some View {
         GeometryReader { geometry in
             VStack {
-                if ((currentView == .filter && shared.currentEditMenu != .none) == false
-                    && shared.lutsCtrl.editingLut == false) {
+                if (currentView == .filter && shared.currentEditMenu != .none) == false {
                     HStack {
                         NavigationLink(destination: CustomCropperView()
                             .toolbar(.hidden, for: .navigationBar)

@@ -15,6 +15,8 @@ struct LUTButton: View {
     /// Set for imported LUTs ("My LUTs"), which can be renamed and deleted.
     var onRename: (() -> Void)? = nil
     var onDelete: (() -> Void)? = nil
+    /// Set for LUTs in a premium pack that hasn't been bought: tapping shows the pack instead.
+    var onLockedTap: (() -> Void)? = nil
     
     @Environment(PECtl.self) var shared: PECtl
     
@@ -25,9 +27,11 @@ struct LUTButton: View {
         let isFav = favManager.isFavorite(cube.identifier)
         
         return Button(action:{
-            if(on){
-                self.editAmong()
-            }else{
+            if let onLockedTap {
+                HapticManager.selection()
+                onLockedTap()
+            } else if !on {
+                // Already applied: its intensity slider is right below the strip.
                 self.valueChanged()
             }
         }){
@@ -45,7 +49,17 @@ struct LUTButton: View {
                             .foregroundStyle(.red)
                             .padding(3)
                     }
+                    if onLockedTap != nil {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .padding(4)
+                            .background(.black.opacity(0.5), in: .circle)
+                            .padding(3)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                    }
                 }
+                .frame(width: DesignTokens.lutThumbnailSize, height: DesignTokens.lutThumbnailSize)
                 Text(cube.name)
                     .font(.caption)
                     .frame(width: DesignTokens.lutThumbnailSize, height: 24)
@@ -76,8 +90,8 @@ struct LUTButton: View {
                 }
             }
         }
-        .accessibilityLabel("\(cube.name) filter")
-        .accessibilityHint(on ? "Tap to adjust intensity" : "Tap to apply this LUT filter")
+        .accessibilityLabel(onLockedTap != nil ? "\(cube.name) filter, locked" : "\(cube.name) filter")
+        .accessibilityHint(onLockedTap != nil ? "Shows the premium pack this filter belongs to" : on ? "Applied. Adjust its intensity with the slider below the filters." : "Tap to apply this LUT filter")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
     
@@ -85,10 +99,7 @@ struct LUTButton: View {
         HapticManager.selection()
         guard let filter = LUTCache.shared.cube(identifier: cube.identifier) else { return }
         shared.didReceive(action: PECtlAction.applyFilter({ $0.colorCube = filter }))
-    }
-    func editAmong(){
-        HapticManager.impact(.light)
-        self.shared.lutsCtrl.onSetEditingMode(true)
+        RecentLUTsManager.shared.record(cube.identifier)
     }
 }
 

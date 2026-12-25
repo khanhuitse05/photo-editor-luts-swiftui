@@ -19,6 +19,20 @@
   While the panel is open the affected area is tinted.
 - Photos editing extension: apply SnapTune looks, core adjustments and Apply To from inside the Photos app. Edits are
   saved as adjustment data, so they can be reopened and adjusted later, or reverted in Photos.
+- Auto Enhance: one tap suggests curve, highlights, shadows and saturation, which you can then fine-tune.
+- Film Grain (amount, size) and Light Leaks (Amber, Rose, Haze, Prism) adjustments, saved in recipes.
+- Shortcuts & Siri: "Apply Recipe", "Apply Look" and "Edit in SnapTune" actions; image files can be opened in SnapTune.
+- Apply a look to videos ("Apply Look to Video…" in the editor menu), with live preview, export, save and share. The
+  Photos extension can now edit videos and Live Photos too.
+- Camera: "Shoot with a Look" previews the chosen LUT or the current edit live and saves graded photos; "Edit" opens
+  the shot in the editor with the same look.
+- Premium LUT packs (StoreKit 2): the "Pro Looks" pack with a paywall, previews on your photo and Restore Purchases.
+- Before/after split view with a draggable divider, and a live RGB histogram overlay.
+- Recently used LUTs: a "Recent" section at the start of the LUT strip.
+- Export extras: Thin, Thick or Instant-style borders in white, black or cream, and an optional text watermark.
+
+### Changed
+- LUT intensity is now an inline slider under the LUT strip instead of a separate panel.
 
 ### Fixed
 - Cancelling the photo picker no longer re-opens the previous photo and wipes its edits.
@@ -43,6 +57,8 @@
 - QCropper moved from CocoaPods to a local Swift package; CocoaPods and the workspace were removed.
 - PixelEngine is now vendored as a local package (`Packages/PixelEnginePackage`) and gained `FilterToneCurve` and
   `FilterMask`; the Core Data model has a new version (lightweight migration) storing curves and the mask target.
+- PixelEngine gained `FilterGrain` and `FilterLightLeak`; Core Data model v3 stores grain and light-leak settings.
+- New StoreKit configuration file (`colorful-room/SnapTune.storekit`) referenced by the shared scheme.
 - New CI workflow (build + unit tests), shared scheme, String Catalog, dead code removed.
 
 ## 1.1.0

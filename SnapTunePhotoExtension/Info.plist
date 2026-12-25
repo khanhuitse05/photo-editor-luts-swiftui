@@ -9,6 +9,7 @@
 			<key>PHSupportedMediaTypes</key>
 			<array>
 				<string>Image</string>
+				<string>Video</string>
 			</array>
 		</dict>
 		<key>NSExtensionPointIdentifier</key>

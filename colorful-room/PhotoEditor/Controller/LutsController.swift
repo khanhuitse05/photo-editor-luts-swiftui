@@ -18,7 +18,6 @@ class LutsController {
     var cubeSourceCG: CGImage?
 
     var currentCube: String = ""
-    var editingLut: Bool = false
 
     var showLoading: Bool {
         loadingLut && cubeSourceCG == nil
@@ -80,9 +79,5 @@ class LutsController {
 
     func selectCube(_ value: String) {
         currentCube = value
-    }
-
-    func onSetEditingMode(_ value: Bool) {
-        editingLut = value
     }
 }
